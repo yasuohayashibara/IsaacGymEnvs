@@ -165,11 +165,7 @@ class GankenKun(VecTask):
 
     def _create_envs(self, num_envs, spacing, num_per_row):
         asset_root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets')
-        #asset_file = "urdf/anymal_c/urdf/anymal.urdf"
         asset_file = "urdf/GankenKun/gankenkun.urdf"
-        #asset_path = os.path.join(asset_root, asset_file)
-        #asset_root = os.path.dirname(asset_path)
-        #asset_file = os.path.basename(asset_path)
 
         asset_options = gymapi.AssetOptions()
         asset_options.default_dof_drive_mode = gymapi.DOF_MODE_NONE
@@ -228,13 +224,11 @@ class GankenKun(VecTask):
         self.base_index = self.gym.find_actor_rigid_body_handle(self.envs[0], self.gankenkun_handles[0], "base")
 
     def pre_physics_step(self, actions):
-#        return
         self.actions = actions.clone().to(self.device)
         targets = self.action_scale * self.actions + self.default_dof_pos
         self.gym.set_dof_position_target_tensor(self.sim, gymtorch.unwrap_tensor(targets))
 
     def post_physics_step(self):
-#        return
         self.progress_buf += 1
 
         env_ids = self.reset_buf.nonzero(as_tuple=False).squeeze(-1)
@@ -245,7 +239,6 @@ class GankenKun(VecTask):
         self.compute_reward(self.actions)
 
     def compute_reward(self, actions):
-#        return
         self.rew_buf[:], self.reset_buf[:] = compute_gankenkun_reward(
             # tensors
             self.root_states,
@@ -262,7 +255,6 @@ class GankenKun(VecTask):
         )
 
     def compute_observations(self):
-#        return
         self.gym.refresh_dof_state_tensor(self.sim)  # done in step
         self.gym.refresh_actor_root_state_tensor(self.sim)
         self.gym.refresh_net_contact_force_tensor(self.sim)
