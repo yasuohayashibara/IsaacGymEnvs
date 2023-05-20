@@ -1,8 +1,5 @@
 <?xml version="1.0" ?>
-<!-- SUSTAINA-OP is designed by Masato Kubotera https://github.com/citbrains/SUSTAINA-OP -->
-<!-- SUSTAINA-OP by Masato Kubotera, CIT Brains is licenced under CC BY NC SA 4.0 -->
-<!-- This URDF is made based on the 3D CAD files of SUSTAINA-OP by Yasuo Hayashibara -->
-<robot name="SUSTAINA-OP" xmlns:xacro="http://www.ros.org/wiki/xacro">
+<robot name="gankenkun" xmlns:xacro="http://www.ros.org/wiki/xacro">
   <material name="black">
     <color rgba="0.0 0.0 0.0 1.0"/>
   </material>
@@ -59,13 +56,20 @@
       </geometry>
       <material name="white"/>
     </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0.0 0.0 0.1"/>
+      <geometry>
+        <box size="0.1 0.3 0.1" />
+      </geometry>
+    </collision>
   </link>
   <!-- head joints -->
   <joint name="head_yaw_joint" type="revolute">
     <parent link="body_link"/>
     <child link="head_yaw_link"/>
     <origin rpy="0 0 0" xyz="-0.005 0 0.1695"/>
-    <limit effort="1000" lower="-2.35619449019" upper="2.35619449019" velocity="1.0"/>
+    <limit effort="6.94" lower="-2.35619449019" upper="2.35619449019" velocity="7.05"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 0 1"/>
   </joint>
   <!-- head link -->
@@ -88,21 +92,24 @@
     <parent link="body_link"/>
     <child link="left_shoulder_link"/>
     <origin rpy="0 0 0" xyz="0.0 0.0785 0.118"/>
-    <limit effort="1000" lower="-2.35619449019" upper="2.35619449019" velocity="1.0"/>
+    <limit effort="6.94" lower="-2.35619449019" upper="2.35619449019" velocity="7.05"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 1 0"/>
   </joint>
   <joint name="left_shoulder_roll_joint" type="revolute">
     <parent link="left_shoulder_link"/>
     <child link="left_upper_arm_link"/>
     <origin rpy="0 0 0" xyz="0 0.0308 -0.025"/>
-    <limit effort="1000" lower="0" upper="3.14159265359" velocity="1.0"/>
+    <limit effort="6.94" lower="0" upper="3.14159265359" velocity="7.05"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="1 0 0"/>
   </joint>
   <joint name="left_elbow_pitch_joint" type="revolute">
     <parent link="left_upper_arm_link"/>
     <child link="left_lower_arm_link"/>
     <origin rpy="0 0 0" xyz="0 0 -0.145"/>
-    <limit effort="1000" lower="-2.35619449019" upper="2.35619449019" velocity="1.0"/>
+    <limit effort="6.94" lower="-2.35619449019" upper="2.35619449019" velocity="7.05"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 1 0"/>
   </joint>
   <!-- arm link -->
@@ -153,21 +160,24 @@
     <parent link="body_link"/>
     <child link="right_shoulder_link"/>
     <origin rpy="0 0 0" xyz="0.0 -0.0785 0.118"/>
-    <limit effort="1000" lower="-2.35619449019" upper="2.35619449019" velocity="1.0"/>
+    <limit effort="6.94" lower="-2.35619449019" upper="2.35619449019" velocity="7.05"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 1 0"/>
   </joint>
   <joint name="right_shoulder_roll_joint" type="revolute">
     <parent link="right_shoulder_link"/>
     <child link="right_upper_arm_link"/>
     <origin rpy="0 0 0" xyz="0 -0.0308 -0.025"/>
-    <limit effort="1000" lower="-3.14159265359" upper="0" velocity="1.0"/>
+    <limit effort="6.94" lower="-3.14159265359" upper="0" velocity="7.05"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="1 0 0"/>
   </joint>
   <joint name="right_elbow_pitch_joint" type="revolute">
     <parent link="right_upper_arm_link"/>
     <child link="right_lower_arm_link"/>
     <origin rpy="0 0 0" xyz="0 0 -0.145"/>
-    <limit effort="1000" lower="-2.35619449019" upper="2.35619449019" velocity="1.0"/>
+    <limit effort="6.94" lower="-2.35619449019" upper="2.35619449019" velocity="7.05"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 1 0"/>
   </joint>
   <!-- arm link -->
@@ -218,14 +228,16 @@
     <parent link="body_link"/>
     <child link="left_waist_yaw_link"/>
     <origin rpy="0 0 0" xyz="0.0 0.044 -0.015"/>
-    <limit effort="1000" lower="-2.35619449019" upper="2.35619449019" velocity="1.0"/>
+    <limit effort="10.3" lower="-2.35619449019" upper="2.35619449019" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 0 1"/>
   </joint>
   <joint name="left_waist_roll_joint" type="revolute">
     <parent link="left_waist_yaw_link"/>
     <child link="left_waist_roll_link"/>
     <origin rpy="0 0 0" xyz="0 0 -0.0475"/>
-    <limit effort="1000" lower="-0.785398163397" upper="0.785398163397" velocity="1.0"/>
+    <limit effort="10.3" lower="-0.785398163397" upper="0.785398163397" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="1 0 0"/>
   </joint>
   <joint name="left_waist_roll_mimic_joint" type="revolute">
@@ -233,14 +245,16 @@
     <child link="left_slider_crank_link"/>
     <origin rpy="0 0 0" xyz="-0.032 0 0.018"/>
     <mimic joint="left_waist_roll_joint" multiplier="-2" offset="0"/>
-    <limit effort="1000" lower="-1.57079632679" upper="1.57079632679" velocity="2.0"/>
+    <limit effort="10.3" lower="-1.57079632679" upper="1.57079632679" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="1 0 0"/>
   </joint>
   <joint name="left_waist_pitch_joint" type="revolute">
     <parent link="left_waist_roll_link"/>
     <child link="left_waist_pitch_link"/>
     <origin rpy="0 0 0" xyz="0 0 0"/>
-    <limit effort="1000" lower="-1.57079632679" upper="0.523598775598" velocity="1.0"/>
+    <limit effort="10.3" lower="-1.57079632679" upper="0.523598775598" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 1 0"/>
   </joint>
   <joint name="left_waist_pitch_mimic_joint" type="revolute">
@@ -248,7 +262,8 @@
     <child link="left_waist_pitch_mimic_link"/>
     <origin rpy="0 0 0" xyz="-0.032 0 -0.020"/>
     <mimic joint="left_waist_pitch_joint" multiplier="1" offset="0"/>
-    <limit effort="1000" lower="-1.57079632679" upper="0.523598775598" velocity="1.0"/>
+    <limit effort="10.3" lower="-1.57079632679" upper="0.523598775598" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 1 0"/>
   </joint>
   <joint name="left_knee_pitch_mimic_joint" type="revolute">
@@ -256,14 +271,16 @@
     <child link="left_knee_pitch_link"/>
     <origin rpy="0 0 0" xyz="0 0 -0.1"/>
     <mimic joint="left_waist_pitch_joint" multiplier="-1" offset="0"/>
-    <limit effort="1000" lower="-0.523598775598" upper="1.57079632679" velocity="1.0"/>
+    <limit effort="10.3" lower="-0.523598775598" upper="1.57079632679" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 1 0"/>
   </joint>
   <joint name="left_knee_pitch_joint" type="revolute">
     <parent link="left_knee_pitch_link"/>
     <child link="left_shin_pitch_link"/>
     <origin rpy="0 0 0" xyz="0 0 -0.057"/>
-    <limit effort="1000" lower="-0.523598775598" upper="1.57079632679" velocity="1.0"/>
+    <limit effort="10.3" lower="-0.523598775598" upper="1.57079632679" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 1 0"/>
   </joint>
   <joint name="left_shin_pitch_mimic_joint" type="revolute">
@@ -271,7 +288,8 @@
     <child link="left_shin_pitch_mimic_link"/>
     <origin rpy="0 0 0" xyz="-0.032 0 -0.037"/>
     <mimic joint="left_knee_pitch_joint" multiplier="1" offset="0"/>
-    <limit effort="1000" lower="-0.523598775598" upper="1.57079632679" velocity="1.0"/>
+    <limit effort="10.3" lower="-0.523598775598" upper="1.57079632679" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 1 0"/>
   </joint>
   <joint name="left_ankle_pitch_mimic_joint" type="revolute">
@@ -279,21 +297,24 @@
     <child link="left_independent_pitch_link"/>
     <origin rpy="0 0 0" xyz="0 0 -0.1"/>
     <mimic joint="left_knee_pitch_joint" multiplier="-1" offset="0"/>
-    <limit effort="1000" lower="-1.57079632679" upper="1.57079632679" velocity="1.0"/>
+    <dynamics damping="0.0" friction="0.0"/>
+    <limit effort="10.3" lower="-1.57079632679" upper="1.57079632679" velocity="5.91"/>
     <axis xyz="0 1 0"/>
   </joint>
   <joint name="left_ankle_pitch_joint" type="revolute">
     <parent link="left_independent_pitch_link"/>
     <child link="left_ankle_pitch_link"/>
     <origin rpy="0 0 0" xyz="0 0 0"/>
-    <limit effort="1000" lower="-2.35619449019" upper="2.35619449019" velocity="1.0"/>
+    <dynamics damping="0.0" friction="0.0"/>
+    <limit effort="10.3" lower="-2.35619449019" upper="2.35619449019" velocity="5.91"/>
     <axis xyz="0 1 0"/>
   </joint>
   <joint name="left_ankle_roll_joint" type="revolute">
     <parent link="left_ankle_pitch_link"/>
     <child link="left_ankle_roll_link"/>
     <origin rpy="0 0 0" xyz="0 0 0"/>
-    <limit effort="1000" lower="-1.57079632679" upper="1.57079632679" velocity="1.0"/>
+    <dynamics damping="0.0" friction="0.0"/>
+    <limit effort="6.94" lower="-1.57079632679" upper="1.57079632679" velocity="7.05"/>
     <axis xyz="1 0 0"/>
   </joint>
   <joint name="left_foot_joint" type="fixed">
@@ -449,9 +470,9 @@
       <inertia ixx="0.000072411" ixy="0.0" ixz="0.0" iyy="0.000303046" iyz="0.0" izz="0.000358794"/>
     </inertial>
     <visual>
-      <origin rpy="0 0 0" xyz="-0.009235025 0.019250005 -0.03899998"/>
+      <origin rpy="0 0 0" xyz="0.0 0.0 0.0"/>
       <geometry>
-        <box size="0.17499995 0.08999997 0.00999996" />
+        <mesh filename="meshes/ankle_roll_left.dae"/>
       </geometry>
       <material name="black"/>
     </visual>
@@ -473,14 +494,16 @@
     <parent link="body_link"/>
     <child link="right_waist_yaw_link"/>
     <origin rpy="0 0 0" xyz="0 -0.044 -0.015"/>
-    <limit effort="1000" lower="-2.35619449019" upper="2.35619449019" velocity="1.0"/>
+    <limit effort="10.3" lower="-2.35619449019" upper="2.35619449019" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 0 1"/>
   </joint>
   <joint name="right_waist_roll_joint" type="revolute">
     <parent link="right_waist_yaw_link"/>
     <child link="right_waist_roll_link"/>
     <origin rpy="0 0 0" xyz="0 0 -0.0475"/>
-    <limit effort="1000" lower="-0.785398163397" upper="0.785398163397" velocity="1.0"/>
+    <limit effort="10.3" lower="-0.785398163397" upper="0.785398163397" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="1 0 0"/>
   </joint>
   <joint name="right_waist_roll_mimic_joint" type="revolute">
@@ -488,14 +511,16 @@
     <child link="right_slider_crank_link"/>
     <origin rpy="0 0 0" xyz="-0.032 0 0.018"/>
     <mimic joint="right_waist_roll_joint" multiplier="-2" offset="0"/>
-    <limit effort="1000" lower="-1.57079632679" upper="1.57079632679" velocity="2.0"/>
+    <limit effort="10.3" lower="-1.57079632679" upper="1.57079632679" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="1 0 0"/>
   </joint>
   <joint name="right_waist_pitch_joint" type="revolute">
     <parent link="right_waist_roll_link"/>
     <child link="right_waist_pitch_link"/>
     <origin rpy="0 0 0" xyz="0 0 0"/>
-    <limit effort="1000" lower="-1.57079632679" upper="0.523598775598" velocity="1.0"/>
+    <limit effort="10.3" lower="-1.57079632679" upper="0.523598775598" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 1 0"/>
   </joint>
   <joint name="right_waist_pitch_mimic_joint" type="revolute">
@@ -503,7 +528,8 @@
     <child link="right_waist_pitch_mimic_link"/>
     <origin rpy="0 0 0" xyz="-0.032 0 -0.020"/>
     <mimic joint="right_waist_pitch_joint" multiplier="1" offset="0"/>
-    <limit effort="1000" lower="-1.57079632679" upper="0.523598775598" velocity="1.0"/>
+    <limit effort="10.3" lower="-1.57079632679" upper="0.523598775598" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 1 0"/>
   </joint>
   <joint name="right_knee_pitch_mimic_joint" type="revolute">
@@ -511,14 +537,16 @@
     <child link="right_knee_pitch_link"/>
     <origin rpy="0 0 0" xyz="0 0 -0.100"/>
     <mimic joint="right_waist_pitch_joint" multiplier="-1" offset="0"/>
-    <limit effort="1000" lower="-0.523598775598" upper="1.57079632679" velocity="1.0"/>
+    <limit effort="10.3" lower="-0.523598775598" upper="1.57079632679" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 1 0"/>
   </joint>
   <joint name="right_knee_pitch_joint" type="revolute">
     <parent link="right_knee_pitch_link"/>
     <child link="right_shin_pitch_link"/>
     <origin rpy="0 0 0" xyz="0 0 -0.057"/>
-    <limit effort="1000" lower="-0.523598775598" upper="1.57079632679" velocity="1.0"/>
+    <limit effort="10.3" lower="-0.523598775598" upper="1.57079632679" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 1 0"/>
   </joint>
   <joint name="right_shin_pitch_mimic_joint" type="revolute">
@@ -526,7 +554,8 @@
     <child link="right_shin_pitch_mimic_link"/>
     <origin rpy="0 0 0" xyz="-0.032 0 -0.037"/>
     <mimic joint="right_knee_pitch_joint" multiplier="1" offset="0"/>
-    <limit effort="1000" lower="-0.523598775598" upper="1.57079632679" velocity="1.0"/>
+    <limit effort="10.3" lower="-0.523598775598" upper="1.57079632679" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 1 0"/>
   </joint>
   <joint name="right_ankle_pitch_mimic_joint" type="revolute">
@@ -534,21 +563,24 @@
     <child link="right_independent_pitch_link"/>
     <origin rpy="0 0 0" xyz="0 0 -0.100"/>
     <mimic joint="right_knee_pitch_joint" multiplier="-1" offset="0"/>
-    <limit effort="1000" lower="-1.57079632679" upper="1.57079632679" velocity="1.0"/>
+    <limit effort="10.3" lower="-1.57079632679" upper="1.57079632679" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 1 0"/>
   </joint>
   <joint name="right_ankle_pitch_joint" type="revolute">
     <parent link="right_independent_pitch_link"/>
     <child link="right_ankle_pitch_link"/>
     <origin rpy="0 0 0" xyz="0 0 0"/>
-    <limit effort="1000" lower="-2.35619449019" upper="2.35619449019" velocity="1.0"/>
+    <limit effort="10.3" lower="-2.35619449019" upper="2.35619449019" velocity="5.91"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="0 1 0"/>
   </joint>
   <joint name="right_ankle_roll_joint" type="revolute">
     <parent link="right_ankle_pitch_link"/>
     <child link="right_ankle_roll_link"/>
     <origin rpy="0 0 0" xyz="0 0 0"/>
-    <limit effort="1000" lower="-1.57079632679" upper="1.57079632679" velocity="1.0"/>
+    <limit effort="6.94" lower="-1.57079632679" upper="1.57079632679" velocity="7.05"/>
+    <dynamics damping="0.0" friction="0.0"/>
     <axis xyz="1 0 0"/>
   </joint>
   <joint name="right_foot_joint" type="fixed">
@@ -704,9 +736,9 @@
       <inertia ixx="0.000072411" ixy="0.0" ixz="0.0" iyy="0.000303046" iyz="0.0" izz="0.000358794"/>
     </inertial>
     <visual>
-      <origin rpy="0 0 0" xyz="-0.009235025 -0.019250005 -0.03899998"/>
+      <origin rpy="0 0 0" xyz="0.0 0.0 0.0"/>
       <geometry>
-        <box size="0.17499995 0.08999997 0.00999996" />
+        <mesh filename="meshes/ankle_roll_right.dae"/>
       </geometry>
       <material name="black"/>
     </visual>
@@ -749,653 +781,4 @@
       <inertia ixx="0.0" ixy="0.0" ixz="0.0" iyy="0.0" iyz="0.0" izz="0.0"/>
     </inertial>
   </link>
-  <transmission name="trans_head_yaw">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="head_yaw_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_head_yaw">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_left_shoulder_pitch">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="left_shoulder_pitch_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_left_shoulder_roll">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="left_shoulder_roll_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_left_elbow_pitch">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="left_elbow_pitch_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_right_shoulder_pitch">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="right_shoulder_pitch_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_right_shoulder_roll">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="right_shoulder_roll_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_right_elbow_pitch">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="right_elbow_pitch_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_left_waist_yaw">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="left_waist_yaw_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_left_waist_roll">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="left_waist_roll_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_left_waist_pitch">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="left_waist_pitch_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_left_knee_pitch">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="left_knee_pitch_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_left_ankle_pitch">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="left_ankle_pitch_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_left_ankle_roll">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="left_ankle_roll_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_right_waist_yaw">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="right_waist_yaw_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_right_waist_roll">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="right_waist_roll_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_right_waist_pitch">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="right_waist_pitch_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_right_knee_pitch">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="right_knee_pitch_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_right_ankle_pitch">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="right_ankle_pitch_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <transmission name="trans_right_ankle_roll">
-    <type>transmission_interface/SimpleTransmission</type>
-    <joint name="right_ankle_roll_joint">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-    </joint>
-    <actuator name="motor_{name}">
-      <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
-      <mechanicalReduction>1</mechanicalReduction>
-    </actuator>
-  </transmission>
-  <gazebo>
-    <plugin filename="libgazebo_ros_control.so" name="gazebo_ros_control">
-      <robotNamespace/>
-      <legacyModeNS>true</legacyModeNS>
-    </plugin>
-  </gazebo>
-  <gazebo reference="body_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="head_yaw_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="left_shoulder_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="left_upper_arm_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="left_lower_arm_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="right_shoulder_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="right_upper_arm_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="right_lower_arm_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="left_waist_yaw_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="left_waist_roll_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="left_slider_crank_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="left_waist_pitch_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="left_waist_pitch_mimic_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="left_knee_pitch_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="left_shin_pitch_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="left_shin_pitch_mimic_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="left_independent_pitch_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="left_ankle_pitch_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="left_ankle_roll_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="left_foot_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo>
-    <plugin filename="libroboticsgroup_gazebo_mimic_joint_plugin.so" name="left_waist_roll_mimic_mimic_joint_plugin">
-      <joint>left_waist_roll_joint</joint>
-      <mimicJoint>left_waist_roll_mimic_joint</mimicJoint>
-      <hasPID/>
-      <multiplier>-2</multiplier>
-      <offset>0</offset>
-      <sensitiveness>0.0</sensitiveness>
-      <maxEffort>1000.0</maxEffort>
-    </plugin>
-  </gazebo>
-  <gazebo>
-    <plugin filename="libroboticsgroup_gazebo_mimic_joint_plugin.so" name="left_waist_pitch_mimic_mimic_joint_plugin">
-      <joint>left_waist_pitch_joint</joint>
-      <mimicJoint>left_waist_pitch_mimic_joint</mimicJoint>
-      <hasPID/>
-      <multiplier>1</multiplier>
-      <offset>0</offset>
-      <sensitiveness>0.0</sensitiveness>
-      <maxEffort>1000.0</maxEffort>
-    </plugin>
-  </gazebo>
-  <gazebo>
-    <plugin filename="libroboticsgroup_gazebo_mimic_joint_plugin.so" name="left_knee_pitch_mimic_mimic_joint_plugin">
-      <joint>left_waist_pitch_joint</joint>
-      <mimicJoint>left_knee_pitch_mimic_joint</mimicJoint>
-      <hasPID/>
-      <multiplier>-1</multiplier>
-      <offset>0</offset>
-      <sensitiveness>0.0</sensitiveness>
-      <maxEffort>1000.0</maxEffort>
-    </plugin>
-  </gazebo>
-  <gazebo>
-    <plugin filename="libroboticsgroup_gazebo_mimic_joint_plugin.so" name="left_shin_pitch_mimic_mimic_joint_plugin">
-      <joint>left_knee_pitch_joint</joint>
-      <mimicJoint>left_shin_pitch_mimic_joint</mimicJoint>
-      <hasPID/>
-      <multiplier>1</multiplier>
-      <offset>0</offset>
-      <sensitiveness>0.0</sensitiveness>
-      <maxEffort>1000.0</maxEffort>
-    </plugin>
-  </gazebo>
-  <gazebo>
-    <plugin filename="libroboticsgroup_gazebo_mimic_joint_plugin.so" name="left_ankle_pitch_mimic_mimic_joint_plugin">
-      <joint>left_knee_pitch_joint</joint>
-      <mimicJoint>left_ankle_pitch_mimic_joint</mimicJoint>
-      <hasPID/>
-      <multiplier>-1</multiplier>
-      <offset>0</offset>
-      <sensitiveness>0.0</sensitiveness>
-      <maxEffort>1000.0</maxEffort>
-    </plugin>
-  </gazebo>
-  <gazebo reference="right_waist_yaw_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="right_waist_roll_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="right_slider_crank_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="right_waist_pitch_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="right_waist_pitch_mimic_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="right_knee_pitch_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="right_shin_pitch_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="right_shin_pitch_mimic_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="right_independent_pitch_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="right_ankle_pitch_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="right_ankle_roll_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo reference="right_foot_link">
-    <mu1>1.0</mu1>
-    <mu2>1.0</mu2>
-    <kp>1000000.0</kp>
-    <kd>100.0</kd>
-    <gravity>false</gravity>
-    <minDepth>0.001</minDepth>
-    <maxVel>1.0</maxVel>
-  </gazebo>
-  <gazebo>
-    <plugin filename="libroboticsgroup_gazebo_mimic_joint_plugin.so" name="right_waist_roll_mimic_mimic_joint_plugin">
-      <joint>right_waist_roll_joint</joint>
-      <mimicJoint>right_waist_roll_mimic_joint</mimicJoint>
-      <hasPID/>
-      <multiplier>-2</multiplier>
-      <offset>0</offset>
-      <sensitiveness>0.0</sensitiveness>
-      <maxEffort>1000.0</maxEffort>
-    </plugin>
-  </gazebo>
-  <gazebo>
-    <plugin filename="libroboticsgroup_gazebo_mimic_joint_plugin.so" name="right_waist_pitch_mimic_mimic_joint_plugin">
-      <joint>right_waist_pitch_joint</joint>
-      <mimicJoint>right_waist_pitch_mimic_joint</mimicJoint>
-      <hasPID/>
-      <multiplier>1</multiplier>
-      <offset>0</offset>
-      <sensitiveness>0.0</sensitiveness>
-      <maxEffort>1000.0</maxEffort>
-    </plugin>
-  </gazebo>
-  <gazebo>
-    <plugin filename="libroboticsgroup_gazebo_mimic_joint_plugin.so" name="right_knee_pitch_mimic_mimic_joint_plugin">
-      <joint>right_waist_pitch_joint</joint>
-      <mimicJoint>right_knee_pitch_mimic_joint</mimicJoint>
-      <hasPID/>
-      <multiplier>-1</multiplier>
-      <offset>0</offset>
-      <sensitiveness>0.0</sensitiveness>
-      <maxEffort>1000.0</maxEffort>
-    </plugin>
-  </gazebo>
-  <gazebo>
-    <plugin filename="libroboticsgroup_gazebo_mimic_joint_plugin.so" name="right_shin_pitch_mimic_mimic_joint_plugin">
-      <joint>right_knee_pitch_joint</joint>
-      <mimicJoint>right_shin_pitch_mimic_joint</mimicJoint>
-      <hasPID/>
-      <multiplier>1</multiplier>
-      <offset>0</offset>
-      <sensitiveness>0.0</sensitiveness>
-      <maxEffort>1000.0</maxEffort>
-    </plugin>
-  </gazebo>
-  <gazebo>
-    <plugin filename="libroboticsgroup_gazebo_mimic_joint_plugin.so" name="right_ankle_pitch_mimic_mimic_joint_plugin">
-      <joint>right_knee_pitch_joint</joint>
-      <mimicJoint>right_ankle_pitch_mimic_joint</mimicJoint>
-      <hasPID/>
-      <multiplier>-1</multiplier>
-      <offset>0</offset>
-      <sensitiveness>0.0</sensitiveness>
-      <maxEffort>1000.0</maxEffort>
-    </plugin>
-  </gazebo>
-  <gazebo reference="camera_link">
-    <sensor name="camera_sensor" type="camera">
-      <update_rate>10.0</update_rate>
-      <camera name="camera_sensor">
-        <pose>0 0 0 0 0 0</pose>
-        <horizontal_fov>1.3962634</horizontal_fov>
-        <image>
-          <width>640</width>
-          <height>480</height>
-          <format>R8G8B8</format>
-        </image>
-        <clip>
-          <near>0.02</near>
-          <far>300</far>
-        </clip>
-        <noise>
-          <type>gaussian</type>
-          <stddev>0.007</stddev>
-        </noise>
-      </camera>
-      <plugin filename="libgazebo_ros_camera.so" name="camera_plugin">
-        <alwaysOn>true</alwaysOn>
-        <updateRate>0.0</updateRate>
-        <cameraName>camera_sensor</cameraName>
-        <imageTopicName>image_raw</imageTopicName>
-        <cameraInfoTopicName>camera_info</cameraInfoTopicName>
-        <frameName>camera_link</frameName>
-        <hackBaseLine>0.0</hackBaseLine>
-        <distortionK1>0.0</distortionK1>
-        <distortionK2>0.0</distortionK2>
-        <distortionK3>0.0</distortionK3>
-        <distortionT1>0.0</distortionT1>
-        <distortionT2>0.0</distortionT2>
-      </plugin>
-    </sensor>
-  </gazebo>
-  <gazebo reference="imu_link">
-    <gravity>true</gravity>
-    <sensor name="imu_sensor" type="imu">
-      <always_on>true</always_on>
-      <update_rate>100</update_rate>
-      <visualize>true</visualize>
-      <topic>data</topic>
-      <pose>0 0 0 0 0 0</pose>
-      <plugin filename="libgazebo_ros_imu_sensor.so" name="imu_plugin">
-        <topicName>imu/data</topicName>
-        <bodyName>imu_link</bodyName>
-        <updateRateHZ>10.0</updateRateHZ>
-        <gaussianNoise>0.0</gaussianNoise>
-        <xyzOffset>0 0 0</xyzOffset>
-        <rpyOffset>0 0 0</rpyOffset>
-        <frameName>imu_link</frameName>
-      </plugin>
-    </sensor>
-  </gazebo>
 </robot>

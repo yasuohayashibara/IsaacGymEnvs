@@ -161,6 +161,7 @@ class GankenKun(VecTask):
         plane_params.normal = gymapi.Vec3(0.0, 0.0, 1.0)
         plane_params.static_friction = self.plane_static_friction
         plane_params.dynamic_friction = self.plane_dynamic_friction
+        plane_params.restitution = self.plane_restitution
         self.gym.add_ground(self.sim, plane_params)
 
     def _create_envs(self, num_envs, spacing, num_per_row):
@@ -174,9 +175,9 @@ class GankenKun(VecTask):
         asset_options.flip_visual_attachments = True
         asset_options.fix_base_link = self.cfg["env"]["urdfAsset"]["fixBaseLink"]
         asset_options.density = 0.001
-        asset_options.angular_damping = 0.0
+        asset_options.angular_damping = 0.01
         asset_options.linear_damping = 0.0
-        asset_options.armature = 0.0
+        asset_options.armature = 0.007
         asset_options.thickness = 0.01
         asset_options.disable_gravity = False
 
@@ -221,7 +222,7 @@ class GankenKun(VecTask):
         for i in range(len(knee_names)):
             self.knee_indices[i] = self.gym.find_actor_rigid_body_handle(self.envs[0], self.gankenkun_handles[0], knee_names[i])
 
-        self.base_index = self.gym.find_actor_rigid_body_handle(self.envs[0], self.gankenkun_handles[0], "base")
+        self.base_index = self.gym.find_actor_rigid_body_handle(self.envs[0], self.gankenkun_handles[0], "base_link")
 
     def pre_physics_step(self, actions):
         self.actions = actions.clone().to(self.device)
@@ -276,7 +277,6 @@ class GankenKun(VecTask):
         )
 
     def reset_idx(self, env_ids):
-#        return
         # Randomization can happen only at reset time, since it can reset actor positions on GPU
         if self.randomize:
             self.apply_randomizations(self.randomization_params)

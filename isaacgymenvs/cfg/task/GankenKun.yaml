@@ -5,7 +5,7 @@ physics_engine: ${..physics_engine}
 
 env:
   numEnvs: ${resolve_default:1024,${...num_envs}}
-  envSpacing: 1.3  # [m]
+  envSpacing: 4.  # [m]
 
   clipObservations: 5.0
   clipActions: 1.0
@@ -28,9 +28,9 @@ env:
 
   control:
     # PD Drive parameters:
-    stiffness: 1000000.0  # [N*m/rad]
-    damping: 100.0     # [N*m*s/rad]
-    actionScale: 0.01
+    stiffness: 85.0  # [N*m/rad]
+    damping: 2.0     # [N*m*s/rad]
+    actionScale: 0.5
     controlFrequencyInv: 1 # 60 Hz
 
   defaultJointAngles:  # = target angles when action = 0.0
@@ -55,7 +55,6 @@ env:
     left_ankle_pitch_mimic_joint: 0.0   # [rad]
     left_ankle_pitch_joint: 0.0   # [rad]
     left_ankle_roll_joint: 0.0   # [rad]
-    lleft_foot_jointeft: 0.0   # [rad]
 
     right_waist_yaw_joint: 0.0   # [rad]
     right_waist_roll_joint: 0.0   # [rad]
@@ -68,7 +67,6 @@ env:
     right_ankle_pitch_mimic_joint: 0.0   # [rad]
     right_ankle_pitch_joint: 0.0   # [rad]
     right_ankle_roll_joint: 0.0   # [rad]
-    right_foot_joint: 0.0   # [rad]
 
   urdfAsset:
     collapseFixedJoints: True
@@ -100,7 +98,7 @@ env:
   enableCameraSensors: False
 
 sim:
-  dt: 0.01 # 1/60 s
+  dt: 0.01
   substeps: 2
   up_axis: "z"
   use_gpu_pipeline: ${eq:${...pipeline},"gpu"}
@@ -110,15 +108,15 @@ sim:
     solver_type: ${....solver_type}
     use_gpu: ${contains:"cuda",${....sim_device}} # set to False to run on CPU
     num_position_iterations: 4
-    num_velocity_iterations: 0
-    contact_offset: 0.01
+    num_velocity_iterations: 1
+    contact_offset: 0.02
     rest_offset: 0.0
     bounce_threshold_velocity: 0.2
-    max_depenetration_velocity: 10.0
+    max_depenetration_velocity: 100.0
     default_buffer_size_multiplier: 5.0
     max_gpu_contact_pairs: 8388608 # 8*1024*1024
     num_subscenes: ${....num_subscenes}
-    contact_collection: 0 # 0: CC_NEVER (don't collect contact info), 1: CC_LAST_SUBSTEP (collect only contacts on last substep), 2: CC_ALL_SUBSTEPS (broken - do not use!)
+    contact_collection: 1 # 0: CC_NEVER (don't collect contact info), 1: CC_LAST_SUBSTEP (collect only contacts on last substep), 2: CC_ALL_SUBSTEPS (broken - do not use!)
 
 task:
   randomize: False
@@ -166,13 +164,13 @@ task:
             schedule_steps: 3000
         dof_properties:
           damping: 
-            range: [100.0, 100.0]
+            range: [0.5, 1.5]
             operation: "scaling"
             distribution: "uniform"
             schedule: "linear"  # "linear" will scale the current random sample by `min(current num steps, schedule_steps) / schedule_steps`
             schedule_steps: 3000
           stiffness: 
-            range: [1000000.0, 1000000.0]
+            range: [0.5, 1.5]
             operation: "scaling"
             distribution: "uniform"
             schedule: "linear"  # "linear" will scale the current random sample by `min(current num steps, schedule_steps) / schedule_steps`
