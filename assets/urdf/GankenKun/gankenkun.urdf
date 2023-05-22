@@ -474,7 +474,7 @@
       <geometry>
         <mesh filename="meshes/ankle_roll_left.dae"/>
       </geometry>
-      <material name="white"/>
+      <material name="black"/>
     </visual>
     <collision>
       <origin rpy="-1.57079632679 -1.57079632679 0" xyz="0.039 0.021 0.022"/>
