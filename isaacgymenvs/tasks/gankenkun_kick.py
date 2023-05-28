@@ -39,7 +39,7 @@ from isaacgymenvs.tasks.base.vec_task import VecTask
 from typing import Tuple, Dict
 
 
-class GankenKun(VecTask):
+class GankenKunKick(VecTask):
 
     def __init__(self, cfg, rl_device, sim_device, graphics_device_id, headless, virtual_screen_capture, force_render):
 
@@ -96,8 +96,8 @@ class GankenKun(VecTask):
         self.Kp = self.cfg["env"]["control"]["stiffness"]
         self.Kd = self.cfg["env"]["control"]["damping"]
 
-        for key in self.rew_scales.keys():
-            self.rew_scales[key] *= self.dt
+        #for key in self.rew_scales.keys():
+        #    self.rew_scales[key] *= self.dt
 
         if self.viewer != None:
             p = self.cfg["env"]["viewer"]["pos"]
@@ -143,6 +143,10 @@ class GankenKun(VecTask):
         self.gravity_vec = to_torch(get_axis_params(-1., self.up_axis_idx), device=self.device).repeat((self.num_envs, 1))
         self.actions = torch.zeros(self.num_envs, self.num_actions, dtype=torch.float, device=self.device, requires_grad=False)
 
+        # reward episode sums
+        torch_zeros = lambda : torch.zeros(self.num_envs, dtype=torch.float, device=self.device, requires_grad=False)
+        self.episode_sums = {"lin_vel_xy": torch_zeros(), "ang_vel_z": torch_zeros()}
+
         self.reset_idx(torch.arange(self.num_envs, device=self.device))
 
     def create_sim(self):
@@ -161,15 +165,12 @@ class GankenKun(VecTask):
         plane_params.normal = gymapi.Vec3(0.0, 0.0, 1.0)
         plane_params.static_friction = self.plane_static_friction
         plane_params.dynamic_friction = self.plane_dynamic_friction
+        plane_params.restitution = self.plane_restitution
         self.gym.add_ground(self.sim, plane_params)
 
     def _create_envs(self, num_envs, spacing, num_per_row):
         asset_root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets')
-        #asset_file = "urdf/anymal_c/urdf/anymal.urdf"
         asset_file = "urdf/GankenKun/gankenkun.urdf"
-        #asset_path = os.path.join(asset_root, asset_file)
-        #asset_root = os.path.dirname(asset_path)
-        #asset_file = os.path.basename(asset_path)
 
         asset_options = gymapi.AssetOptions()
         asset_options.default_dof_drive_mode = gymapi.DOF_MODE_NONE
@@ -178,9 +179,9 @@ class GankenKun(VecTask):
         asset_options.flip_visual_attachments = True
         asset_options.fix_base_link = self.cfg["env"]["urdfAsset"]["fixBaseLink"]
         asset_options.density = 0.001
-        asset_options.angular_damping = 0.0
+        asset_options.angular_damping = 0.01
         asset_options.linear_damping = 0.0
-        asset_options.armature = 0.0
+        asset_options.armature = 0.007
         asset_options.thickness = 0.01
         asset_options.disable_gravity = False
 
@@ -193,10 +194,9 @@ class GankenKun(VecTask):
 
         body_names = self.gym.get_asset_rigid_body_names(gankenkun_asset)
         self.dof_names = self.gym.get_asset_dof_names(gankenkun_asset)
-        extremity_name = "SHANK" if asset_options.collapse_fixed_joints else "FOOT"
-        feet_names = [s for s in body_names if extremity_name in s]
+        feet_names = [s for s in body_names if "ankle_roll_link" in s]
         self.feet_indices = torch.zeros(len(feet_names), dtype=torch.long, device=self.device, requires_grad=False)
-        knee_names = [s for s in body_names if "THIGH" in s]
+        knee_names = [s for s in body_names if "knee_pitch_link" in s]
         self.knee_indices = torch.zeros(len(knee_names), dtype=torch.long, device=self.device, requires_grad=False)
         self.base_index = 0
 
@@ -204,7 +204,14 @@ class GankenKun(VecTask):
         for i in range(self.num_dof):
             dof_props['driveMode'][i] = gymapi.DOF_MODE_POS
             dof_props['stiffness'][i] = self.cfg["env"]["control"]["stiffness"] #self.Kp
-            dof_props['damping'][i] = self.cfg["env"]["control"]["damping"] #self.Kd
+            #dof_props['damping'][i] = self.cfg["env"]["control"]["damping"] #self.Kd
+
+        print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
+        print("effort: "+str(dof_props['effort']))
+        print("velocity: "+str(dof_props['velocity']))
+        print("friction: "+str(dof_props['friction']))
+        print("hasLimits: "+str(dof_props['hasLimits']))
+        print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
 
         env_lower = gymapi.Vec3(-spacing, -spacing, 0.0)
         env_upper = gymapi.Vec3(spacing, spacing, spacing)
@@ -214,7 +221,7 @@ class GankenKun(VecTask):
         for i in range(self.num_envs):
             # create env instance
             env_ptr = self.gym.create_env(self.sim, env_lower, env_upper, num_per_row)
-            gankenkun_handle = self.gym.create_actor(env_ptr, gankenkun_asset, start_pose, "gankenkun", i, 1, 0)
+            gankenkun_handle = self.gym.create_actor(env_ptr, gankenkun_asset, start_pose, "gankenkun", i, 0, 0)
             self.gym.set_actor_dof_properties(env_ptr, gankenkun_handle, dof_props)
             self.gym.enable_actor_dof_force_sensors(env_ptr, gankenkun_handle)
             self.envs.append(env_ptr)
@@ -225,16 +232,57 @@ class GankenKun(VecTask):
         for i in range(len(knee_names)):
             self.knee_indices[i] = self.gym.find_actor_rigid_body_handle(self.envs[0], self.gankenkun_handles[0], knee_names[i])
 
-        self.base_index = self.gym.find_actor_rigid_body_handle(self.envs[0], self.gankenkun_handles[0], "base")
+        self.base_index = self.gym.find_actor_rigid_body_handle(self.envs[0], self.gankenkun_handles[0], "base_link")
+
+        self.right_waist_yaw_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_waist_yaw_joint")
+        self.right_waist_roll_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_waist_roll_joint")
+        self.right_ankle_roll_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_ankle_roll_joint")
+        self.right_knee_pitch_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_knee_pitch_joint")
+        self.right_knee_pitch_mimic_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_knee_pitch_mimic_joint")
+        self.right_shin_pitch_mimic_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_shin_pitch_mimic_joint")
+        self.right_ankle_pitch_mimic_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_ankle_pitch_mimic_joint")
+        self.right_waist_pitch_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_waist_pitch_joint")
+        self.right_knee_pitch_mimic_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_knee_pitch_mimic_joint")
+        self.right_waist_pitch_mimic_joint = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_waist_pitch_mimic_joint")
+        self.right_ankle_pitch_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_ankle_pitch_joint")
+
+        self.left_waist_yaw_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_waist_yaw_joint")
+        self.left_waist_roll_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_waist_roll_joint")
+        self.left_ankle_roll_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_ankle_roll_joint")
+        self.left_knee_pitch_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_knee_pitch_joint")
+        self.left_shin_pitch_mimic_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_shin_pitch_mimic_joint")
+        self.left_ankle_pitch_mimic_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_ankle_pitch_mimic_joint")
+        self.left_waist_pitch_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_waist_pitch_joint")
+        self.left_knee_pitch_mimic_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_knee_pitch_mimic_joint")
+        self.left_waist_pitch_mimic_joint = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_waist_pitch_mimic_joint")
+        self.left_ankle_pitch_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_ankle_pitch_joint")
 
     def pre_physics_step(self, actions):
-#        return
         self.actions = actions.clone().to(self.device)
+
+        #self.actions[:, self.left_waist_yaw_joint_index] = 0
+        #self.actions[:, self.right_waist_yaw_joint_index] = 0
+
+        self.actions[:, self.right_ankle_pitch_mimic_joint_index] = -self.actions[:, self.right_knee_pitch_joint_index]
+        self.actions[:, self.left_ankle_pitch_mimic_joint_index] = -self.actions[:, self.left_knee_pitch_joint_index]
+        self.actions[:, self.right_shin_pitch_mimic_joint_index] = self.actions[:, self.right_knee_pitch_joint_index]
+        self.actions[:, self.left_shin_pitch_mimic_joint_index] = self.actions[:, self.left_knee_pitch_joint_index]
+
+        self.actions[:, self.right_knee_pitch_mimic_joint_index] = -self.actions[:, self.right_waist_pitch_joint_index]
+        self.actions[:, self.left_knee_pitch_mimic_joint_index] = -self.actions[:, self.left_waist_pitch_joint_index]
+        self.actions[:, self.right_waist_pitch_mimic_joint] = self.actions[:, self.right_waist_pitch_joint_index]
+        self.actions[:, self.left_waist_pitch_mimic_joint] = self.actions[:, self.left_waist_pitch_joint_index]
+
+        self.actions[:, self.right_ankle_roll_joint_index] = -self.actions[:, self.right_waist_roll_joint_index]
+        self.actions[:, self.left_ankle_roll_joint_index] = -self.actions[:, self.left_waist_roll_joint_index]
+
+        self.actions[:, self.right_ankle_pitch_joint_index] = 0
+        self.actions[:, self.left_ankle_pitch_joint_index] = 0
+
         targets = self.action_scale * self.actions + self.default_dof_pos
         self.gym.set_dof_position_target_tensor(self.sim, gymtorch.unwrap_tensor(targets))
 
     def post_physics_step(self):
-#        return
         self.progress_buf += 1
 
         env_ids = self.reset_buf.nonzero(as_tuple=False).squeeze(-1)
@@ -245,8 +293,7 @@ class GankenKun(VecTask):
         self.compute_reward(self.actions)
 
     def compute_reward(self, actions):
-#        return
-        self.rew_buf[:], self.reset_buf[:] = compute_gankenkun_reward(
+        self.rew_buf[:], self.reset_buf[:], rew_lin_vel_xy, rew_ang_vel_z = compute_gankenkun_reward(
             # tensors
             self.root_states,
             self.commands,
@@ -260,9 +307,11 @@ class GankenKun(VecTask):
             self.base_index,
             self.max_episode_length,
         )
+        # log episode reward sums
+        self.episode_sums["lin_vel_xy"] += rew_lin_vel_xy
+        self.episode_sums["ang_vel_z"] += rew_ang_vel_z
 
     def compute_observations(self):
-#        return
         self.gym.refresh_dof_state_tensor(self.sim)  # done in step
         self.gym.refresh_actor_root_state_tensor(self.sim)
         self.gym.refresh_net_contact_force_tensor(self.sim)
@@ -284,7 +333,6 @@ class GankenKun(VecTask):
         )
 
     def reset_idx(self, env_ids):
-#        return
         # Randomization can happen only at reset time, since it can reset actor positions on GPU
         if self.randomize:
             self.apply_randomizations(self.randomization_params)
@@ -312,6 +360,12 @@ class GankenKun(VecTask):
         self.progress_buf[env_ids] = 0
         self.reset_buf[env_ids] = 1
 
+        # fill extras
+        self.extras["episode"] = {}
+        for key in self.episode_sums.keys():
+            self.extras["episode"]['rew_' + key] = torch.mean(self.episode_sums[key][env_ids]) / self.max_episode_length_s
+            self.episode_sums[key][env_ids] = 0.
+
 #####################################################################
 ###=========================jit functions=========================###
 #####################################################################
@@ -333,7 +387,7 @@ def compute_gankenkun_reward(
     max_episode_length
 ):
     # (reward, reset, feet_in air, feet_air_time, episode sums)
-    # type: (Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Dict[str, float], int, int) -> Tuple[Tensor, Tensor]
+    # type: (Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Dict[str, float], int, int) -> Tuple[Tensor, Tensor, Tensor, Tensor]
 
     # prepare quantities (TODO: return from obs ?)
     base_quat = root_states[:, 3:7]
@@ -347,9 +401,13 @@ def compute_gankenkun_reward(
     rew_ang_vel_z = torch.exp(-ang_vel_error/0.25) * rew_scales["ang_vel_z"]
 
     # torque penalty
-    rew_torque = torch.sum(torch.square(torques), dim=1) * rew_scales["torque"]
+    rew_torque = torch.sum(torch.abs(torques), dim=1) * rew_scales["torque"]
+    rew_limit_torque = torch.any(torch.abs(torques) > 10, dim=1) * 0.01
+    #rew_touch_knee = torch.any(torch.norm(contact_forces[:, knee_indices, :], dim=2) > 1, dim=1)
+    #rew_touch_body = torch.norm(contact_forces[:, base_index, :], dim=1) > 1
+    print("commands: ["+str(float(commands[0,0]))[:5]+", "+str(float(commands[0,1]))[:5]+"], vel: ["+str(float(base_lin_vel[0,0]))[:5]+", "+str(float(base_lin_vel[0,1]))[:5]+"], rew_vel: "+str(float(rew_lin_vel_xy[0]))[:6]+ ", rew_torque: "+str(float(rew_torque[0]))[:6]+ ", rew_limit_torque: "+str(float(-rew_limit_torque[0]))[:6])
 
-    total_reward = rew_lin_vel_xy + rew_ang_vel_z + rew_torque
+    total_reward = rew_lin_vel_xy + rew_ang_vel_z + rew_torque - rew_limit_torque
     total_reward = torch.clip(total_reward, 0., None)
     # reset agents
     reset = torch.norm(contact_forces[:, base_index, :], dim=1) > 1.
@@ -357,7 +415,7 @@ def compute_gankenkun_reward(
     time_out = episode_lengths >= max_episode_length - 1  # no terminal reward for time-outs
     reset = reset | time_out
 
-    return total_reward.detach(), reset
+    return total_reward.detach(), reset, rew_lin_vel_xy, rew_ang_vel_z
 
 
 @torch.jit.script
