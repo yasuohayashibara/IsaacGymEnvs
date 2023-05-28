@@ -143,6 +143,10 @@ class GankenKun(VecTask):
         self.gravity_vec = to_torch(get_axis_params(-1., self.up_axis_idx), device=self.device).repeat((self.num_envs, 1))
         self.actions = torch.zeros(self.num_envs, self.num_actions, dtype=torch.float, device=self.device, requires_grad=False)
 
+        # reward episode sums
+        torch_zeros = lambda : torch.zeros(self.num_envs, dtype=torch.float, device=self.device, requires_grad=False)
+        self.episode_sums = {"lin_vel_xy": torch_zeros(), "ang_vel_z": torch_zeros()}
+
         self.reset_idx(torch.arange(self.num_envs, device=self.device))
 
     def create_sim(self):
@@ -289,7 +293,7 @@ class GankenKun(VecTask):
         self.compute_reward(self.actions)
 
     def compute_reward(self, actions):
-        self.rew_buf[:], self.reset_buf[:] = compute_gankenkun_reward(
+        self.rew_buf[:], self.reset_buf[:], rew_lin_vel_xy, rew_ang_vel_z = compute_gankenkun_reward(
             # tensors
             self.root_states,
             self.commands,
@@ -303,6 +307,9 @@ class GankenKun(VecTask):
             self.base_index,
             self.max_episode_length,
         )
+        # log episode reward sums
+        self.episode_sums["lin_vel_xy"] += rew_lin_vel_xy
+        self.episode_sums["ang_vel_z"] += rew_ang_vel_z
 
     def compute_observations(self):
         self.gym.refresh_dof_state_tensor(self.sim)  # done in step
@@ -353,6 +360,12 @@ class GankenKun(VecTask):
         self.progress_buf[env_ids] = 0
         self.reset_buf[env_ids] = 1
 
+        # fill extras
+        self.extras["episode"] = {}
+        for key in self.episode_sums.keys():
+            self.extras["episode"]['rew_' + key] = torch.mean(self.episode_sums[key][env_ids]) / self.max_episode_length_s
+            self.episode_sums[key][env_ids] = 0.
+
 #####################################################################
 ###=========================jit functions=========================###
 #####################################################################
@@ -374,7 +387,7 @@ def compute_gankenkun_reward(
     max_episode_length
 ):
     # (reward, reset, feet_in air, feet_air_time, episode sums)
-    # type: (Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Dict[str, float], int, int) -> Tuple[Tensor, Tensor]
+    # type: (Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Dict[str, float], int, int) -> Tuple[Tensor, Tensor, Tensor, Tensor]
 
     # prepare quantities (TODO: return from obs ?)
     base_quat = root_states[:, 3:7]
@@ -402,7 +415,7 @@ def compute_gankenkun_reward(
     time_out = episode_lengths >= max_episode_length - 1  # no terminal reward for time-outs
     reset = reset | time_out
 
-    return total_reward.detach(), reset
+    return total_reward.detach(), reset, rew_lin_vel_xy, rew_ang_vel_z
 
 
 @torch.jit.script
