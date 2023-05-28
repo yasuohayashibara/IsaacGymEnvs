@@ -96,8 +96,8 @@ class GankenKun(VecTask):
         self.Kp = self.cfg["env"]["control"]["stiffness"]
         self.Kd = self.cfg["env"]["control"]["damping"]
 
-        for key in self.rew_scales.keys():
-            self.rew_scales[key] *= self.dt
+        #for key in self.rew_scales.keys():
+        #    self.rew_scales[key] *= self.dt
 
         if self.viewer != None:
             p = self.cfg["env"]["viewer"]["pos"]
@@ -190,10 +190,9 @@ class GankenKun(VecTask):
 
         body_names = self.gym.get_asset_rigid_body_names(gankenkun_asset)
         self.dof_names = self.gym.get_asset_dof_names(gankenkun_asset)
-        extremity_name = "SHANK" if asset_options.collapse_fixed_joints else "FOOT"
-        feet_names = [s for s in body_names if extremity_name in s]
+        feet_names = [s for s in body_names if "ankle_roll_link" in s]
         self.feet_indices = torch.zeros(len(feet_names), dtype=torch.long, device=self.device, requires_grad=False)
-        knee_names = [s for s in body_names if "THIGH" in s]
+        knee_names = [s for s in body_names if "knee_pitch_link" in s]
         self.knee_indices = torch.zeros(len(knee_names), dtype=torch.long, device=self.device, requires_grad=False)
         self.base_index = 0
 
@@ -201,7 +200,14 @@ class GankenKun(VecTask):
         for i in range(self.num_dof):
             dof_props['driveMode'][i] = gymapi.DOF_MODE_POS
             dof_props['stiffness'][i] = self.cfg["env"]["control"]["stiffness"] #self.Kp
-            dof_props['damping'][i] = self.cfg["env"]["control"]["damping"] #self.Kd
+            #dof_props['damping'][i] = self.cfg["env"]["control"]["damping"] #self.Kd
+
+        print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
+        print("effort: "+str(dof_props['effort']))
+        print("velocity: "+str(dof_props['velocity']))
+        print("friction: "+str(dof_props['friction']))
+        print("hasLimits: "+str(dof_props['hasLimits']))
+        print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
 
         env_lower = gymapi.Vec3(-spacing, -spacing, 0.0)
         env_upper = gymapi.Vec3(spacing, spacing, spacing)
@@ -211,7 +217,7 @@ class GankenKun(VecTask):
         for i in range(self.num_envs):
             # create env instance
             env_ptr = self.gym.create_env(self.sim, env_lower, env_upper, num_per_row)
-            gankenkun_handle = self.gym.create_actor(env_ptr, gankenkun_asset, start_pose, "gankenkun", i, 1, 0)
+            gankenkun_handle = self.gym.create_actor(env_ptr, gankenkun_asset, start_pose, "gankenkun", i, 0, 0)
             self.gym.set_actor_dof_properties(env_ptr, gankenkun_handle, dof_props)
             self.gym.enable_actor_dof_force_sensors(env_ptr, gankenkun_handle)
             self.envs.append(env_ptr)
@@ -224,6 +230,7 @@ class GankenKun(VecTask):
 
         self.base_index = self.gym.find_actor_rigid_body_handle(self.envs[0], self.gankenkun_handles[0], "base_link")
 
+        self.right_waist_yaw_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_waist_yaw_joint")
         self.right_waist_roll_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_waist_roll_joint")
         self.right_ankle_roll_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_ankle_roll_joint")
         self.right_knee_pitch_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_knee_pitch_joint")
@@ -235,6 +242,7 @@ class GankenKun(VecTask):
         self.right_waist_pitch_mimic_joint = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_waist_pitch_mimic_joint")
         self.right_ankle_pitch_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_ankle_pitch_joint")
 
+        self.left_waist_yaw_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_waist_yaw_joint")
         self.left_waist_roll_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_waist_roll_joint")
         self.left_ankle_roll_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_ankle_roll_joint")
         self.left_knee_pitch_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_knee_pitch_joint")
@@ -247,6 +255,9 @@ class GankenKun(VecTask):
 
     def pre_physics_step(self, actions):
         self.actions = actions.clone().to(self.device)
+
+        #self.actions[:, self.left_waist_yaw_joint_index] = 0
+        #self.actions[:, self.right_waist_yaw_joint_index] = 0
 
         self.actions[:, self.right_ankle_pitch_mimic_joint_index] = -self.actions[:, self.right_knee_pitch_joint_index]
         self.actions[:, self.left_ankle_pitch_mimic_joint_index] = -self.actions[:, self.left_knee_pitch_joint_index]
@@ -377,9 +388,13 @@ def compute_gankenkun_reward(
     rew_ang_vel_z = torch.exp(-ang_vel_error/0.25) * rew_scales["ang_vel_z"]
 
     # torque penalty
-    rew_torque = torch.sum(torch.square(torques), dim=1) * rew_scales["torque"]
+    rew_torque = torch.sum(torch.abs(torques), dim=1) * rew_scales["torque"]
+    rew_limit_torque = torch.any(torch.abs(torques) > 10, dim=1) * 0.01
+    #rew_touch_knee = torch.any(torch.norm(contact_forces[:, knee_indices, :], dim=2) > 1, dim=1)
+    #rew_touch_body = torch.norm(contact_forces[:, base_index, :], dim=1) > 1
+    print("commands: ["+str(float(commands[0,0]))[:5]+", "+str(float(commands[0,1]))[:5]+"], vel: ["+str(float(base_lin_vel[0,0]))[:5]+", "+str(float(base_lin_vel[0,1]))[:5]+"], rew_vel: "+str(float(rew_lin_vel_xy[0]))[:6]+ ", rew_torque: "+str(float(rew_torque[0]))[:6]+ ", rew_limit_torque: "+str(float(-rew_limit_torque[0]))[:6])
 
-    total_reward = rew_lin_vel_xy + rew_ang_vel_z + rew_torque
+    total_reward = rew_lin_vel_xy + rew_ang_vel_z + rew_torque - rew_limit_torque
     total_reward = torch.clip(total_reward, 0., None)
     # reset agents
     reset = torch.norm(contact_forces[:, base_index, :], dim=1) > 1.
