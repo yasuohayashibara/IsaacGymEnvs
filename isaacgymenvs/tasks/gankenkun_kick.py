@@ -81,6 +81,15 @@ class GankenKunKick(VecTask):
 
         self.base_init_state = state
 
+        # ball init state
+        ball_pos = self.cfg["env"]["ballInitState"]["pos"]
+        ball_rot = self.cfg["env"]["ballInitState"]["rot"]
+        ball_v_lin = self.cfg["env"]["ballInitState"]["vLinear"]
+        ball_v_ang = self.cfg["env"]["ballInitState"]["vAngular"]
+        ball_state = ball_pos + ball_rot + ball_v_lin + ball_v_ang
+
+        root_init_state = [state, ball_state]
+
         # default joint positions
         self.named_default_joint_angles = self.cfg["env"]["defaultJointAngles"]
 
@@ -118,7 +127,8 @@ class GankenKunKick(VecTask):
         self.gym.refresh_dof_force_tensor(self.sim)
 
         # create some wrapper tensors for different slices
-        self.root_states = gymtorch.wrap_tensor(actor_root_state)
+        actors_per_env = 2
+        self.root_states = gymtorch.wrap_tensor(actor_root_state).view(self.num_envs, actors_per_env, 13)
         self.dof_state = gymtorch.wrap_tensor(dof_state_tensor)
         self.dof_pos = self.dof_state.view(self.num_envs, self.num_dof, 2)[..., 0]
         self.dof_vel = self.dof_state.view(self.num_envs, self.num_dof, 2)[..., 1]
@@ -139,13 +149,15 @@ class GankenKunKick(VecTask):
         # initialize some data used later on
         self.extras = {}
         self.initial_root_states = self.root_states.clone()
-        self.initial_root_states[:] = to_torch(self.base_init_state, device=self.device, requires_grad=False)
+        self.initial_root_states[:] = to_torch(root_init_state, device=self.device, requires_grad=False)
         self.gravity_vec = to_torch(get_axis_params(-1., self.up_axis_idx), device=self.device).repeat((self.num_envs, 1))
         self.actions = torch.zeros(self.num_envs, self.num_actions, dtype=torch.float, device=self.device, requires_grad=False)
 
         # reward episode sums
         torch_zeros = lambda : torch.zeros(self.num_envs, dtype=torch.float, device=self.device, requires_grad=False)
         self.episode_sums = {"lin_vel_xy": torch_zeros(), "ang_vel_z": torch_zeros()}
+
+        self.all_gankenkun_indices = actors_per_env * torch.arange(self.num_envs, dtype=torch.int32, device=self.device)
 
         self.reset_idx(torch.arange(self.num_envs, device=self.device))
 
@@ -213,9 +225,17 @@ class GankenKunKick(VecTask):
         print("hasLimits: "+str(dof_props['hasLimits']))
         print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
 
+        # create ball asset
+        self.ball_radius = 0.07
+        ball_options = gymapi.AssetOptions()
+        ball_asset = self.gym.create_sphere(self.sim, self.ball_radius, ball_options)
+        ball_init_pose = gymapi.Transform()
+        ball_init_pose.p = gymapi.Vec3(0.2, 0, 0.07)
+
         env_lower = gymapi.Vec3(-spacing, -spacing, 0.0)
         env_upper = gymapi.Vec3(spacing, spacing, spacing)
         self.gankenkun_handles = []
+        self.ball_handles = []
         self.envs = []
 
         for i in range(self.num_envs):
@@ -224,6 +244,8 @@ class GankenKunKick(VecTask):
             gankenkun_handle = self.gym.create_actor(env_ptr, gankenkun_asset, start_pose, "gankenkun", i, 0, 0)
             self.gym.set_actor_dof_properties(env_ptr, gankenkun_handle, dof_props)
             self.gym.enable_actor_dof_force_sensors(env_ptr, gankenkun_handle)
+            ball_handle = self.gym.create_actor(env_ptr, ball_asset, ball_init_pose, "ball", i, 0, 0)
+            self.ball_handles.append(ball_handle)
             self.envs.append(env_ptr)
             self.gankenkun_handles.append(gankenkun_handle)
 
@@ -349,9 +371,11 @@ class GankenKunKick(VecTask):
                                                      gymtorch.unwrap_tensor(self.initial_root_states),
                                                      gymtorch.unwrap_tensor(env_ids_int32), len(env_ids_int32))
 
+        gankenkun_indices = self.all_gankenkun_indices[env_ids].flatten()
+
         self.gym.set_dof_state_tensor_indexed(self.sim,
                                               gymtorch.unwrap_tensor(self.dof_state),
-                                              gymtorch.unwrap_tensor(env_ids_int32), len(env_ids_int32))
+                                              gymtorch.unwrap_tensor(gankenkun_indices), len(gankenkun_indices))
 
         self.commands_x[env_ids] = torch_rand_float(self.command_x_range[0], self.command_x_range[1], (len(env_ids), 1), device=self.device).squeeze()
         self.commands_y[env_ids] = torch_rand_float(self.command_y_range[0], self.command_y_range[1], (len(env_ids), 1), device=self.device).squeeze()
@@ -390,9 +414,9 @@ def compute_gankenkun_reward(
     # type: (Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Dict[str, float], int, int) -> Tuple[Tensor, Tensor, Tensor, Tensor]
 
     # prepare quantities (TODO: return from obs ?)
-    base_quat = root_states[:, 3:7]
-    base_lin_vel = quat_rotate_inverse(base_quat, root_states[:, 7:10])
-    base_ang_vel = quat_rotate_inverse(base_quat, root_states[:, 10:13])
+    base_quat = root_states[:, 0, 3:7]
+    base_lin_vel = quat_rotate_inverse(base_quat, root_states[:, 0, 7:10])
+    base_ang_vel = quat_rotate_inverse(base_quat, root_states[:, 0, 10:13])
 
     # velocity tracking reward
     lin_vel_error = torch.sum(torch.square(commands[:, :2] - base_lin_vel[:, :2]), dim=1)
@@ -433,9 +457,9 @@ def compute_gankenkun_observations(root_states,
                                 ):
 
     # type: (Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, float, float, float, float) -> Tensor
-    base_quat = root_states[:, 3:7]
-    base_lin_vel = quat_rotate_inverse(base_quat, root_states[:, 7:10]) * lin_vel_scale
-    base_ang_vel = quat_rotate_inverse(base_quat, root_states[:, 10:13]) * ang_vel_scale
+    base_quat = root_states[:, 0, 3:7]
+    base_lin_vel = quat_rotate_inverse(base_quat, root_states[:, 0, 7:10]) * lin_vel_scale
+    base_ang_vel = quat_rotate_inverse(base_quat, root_states[:, 0, 10:13]) * ang_vel_scale
     projected_gravity = quat_rotate(base_quat, gravity_vec)
     dof_pos_scaled = (dof_pos - default_dof_pos) * dof_pos_scale
 
