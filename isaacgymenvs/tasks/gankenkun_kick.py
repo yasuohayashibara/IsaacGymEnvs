@@ -46,16 +46,17 @@ class GankenKunKick(VecTask):
         self.cfg = cfg
         
         # normalization
-        self.lin_vel_scale = self.cfg["env"]["learn"]["linearVelocityScale"]
-        self.ang_vel_scale = self.cfg["env"]["learn"]["angularVelocityScale"]
+        #self.lin_vel_scale = self.cfg["env"]["learn"]["linearVelocityScale"]
+        #self.ang_vel_scale = self.cfg["env"]["learn"]["angularVelocityScale"]
         self.dof_pos_scale = self.cfg["env"]["learn"]["dofPositionScale"]
         self.dof_vel_scale = self.cfg["env"]["learn"]["dofVelocityScale"]
         self.action_scale = self.cfg["env"]["control"]["actionScale"]
 
         # reward scales
         self.rew_scales = {}
-        self.rew_scales["lin_vel_xy"] = self.cfg["env"]["learn"]["linearVelocityXYRewardScale"]
-        self.rew_scales["ang_vel_z"] = self.cfg["env"]["learn"]["angularVelocityZRewardScale"]
+        #self.rew_scales["lin_vel_xy"] = self.cfg["env"]["learn"]["linearVelocityXYRewardScale"]
+        #self.rew_scales["ang_vel_z"] = self.cfg["env"]["learn"]["angularVelocityZRewardScale"]
+        self.rew_scales["ball_velocity"] = self.cfg["env"]["learn"]["ballVelocityRewardScale"]
         self.rew_scales["torque"] = self.cfg["env"]["learn"]["torqueRewardScale"]
 
         # randomization
@@ -63,9 +64,9 @@ class GankenKunKick(VecTask):
         self.randomize = self.cfg["task"]["randomize"]
 
         # command ranges
-        self.command_x_range = self.cfg["env"]["randomCommandVelocityRanges"]["linear_x"]
-        self.command_y_range = self.cfg["env"]["randomCommandVelocityRanges"]["linear_y"]
-        self.command_yaw_range = self.cfg["env"]["randomCommandVelocityRanges"]["yaw"]
+        #self.command_x_range = self.cfg["env"]["randomCommandVelocityRanges"]["linear_x"]
+        #self.command_y_range = self.cfg["env"]["randomCommandVelocityRanges"]["linear_y"]
+        #self.command_yaw_range = self.cfg["env"]["randomCommandVelocityRanges"]["yaw"]
 
         # plane params
         self.plane_static_friction = self.cfg["env"]["plane"]["staticFriction"]
@@ -93,7 +94,7 @@ class GankenKunKick(VecTask):
         # default joint positions
         self.named_default_joint_angles = self.cfg["env"]["defaultJointAngles"]
 
-        self.cfg["env"]["numObservations"] = 99
+        self.cfg["env"]["numObservations"] = 90
         self.cfg["env"]["numActions"] = 29
 
         super().__init__(config=self.cfg, rl_device=rl_device, sim_device=sim_device, graphics_device_id=graphics_device_id, headless=headless, virtual_screen_capture=virtual_screen_capture, force_render=force_render)
@@ -105,8 +106,8 @@ class GankenKunKick(VecTask):
         self.Kp = self.cfg["env"]["control"]["stiffness"]
         self.Kd = self.cfg["env"]["control"]["damping"]
 
-        #for key in self.rew_scales.keys():
-        #    self.rew_scales[key] *= self.dt
+        for key in self.rew_scales.keys():
+            self.rew_scales[key] *= self.dt
 
         if self.viewer != None:
             p = self.cfg["env"]["viewer"]["pos"]
@@ -135,10 +136,11 @@ class GankenKunKick(VecTask):
         self.contact_forces = gymtorch.wrap_tensor(net_contact_forces).view(self.num_envs, -1, 3)  # shape: num_envs, num_bodies, xyz axis
         self.torques = gymtorch.wrap_tensor(torques).view(self.num_envs, self.num_dof)
 
-        self.commands = torch.zeros(self.num_envs, 3, dtype=torch.float, device=self.device, requires_grad=False)
-        self.commands_y = self.commands.view(self.num_envs, 3)[..., 1]
-        self.commands_x = self.commands.view(self.num_envs, 3)[..., 0]
-        self.commands_yaw = self.commands.view(self.num_envs, 3)[..., 2]
+        #self.commands = torch.zeros(self.num_envs, 3, dtype=torch.float, device=self.device, requires_grad=False)
+        #self.commands_y = self.commands.view(self.num_envs, 3)[..., 1]
+        #self.commands_x = self.commands.view(self.num_envs, 3)[..., 0]
+        #self.commands_yaw = self.commands.view(self.num_envs, 3)[..., 2]
+
         self.default_dof_pos = torch.zeros_like(self.dof_pos, dtype=torch.float, device=self.device, requires_grad=False)
 
         for i in range(self.cfg["env"]["numActions"]):
@@ -155,8 +157,9 @@ class GankenKunKick(VecTask):
 
         # reward episode sums
         torch_zeros = lambda : torch.zeros(self.num_envs, dtype=torch.float, device=self.device, requires_grad=False)
-        self.episode_sums = {"lin_vel_xy": torch_zeros(), "ang_vel_z": torch_zeros()}
+        self.episode_sums = {"ball_vel": torch_zeros(), "torque": torch_zeros()}
 
+        self.all_actor_indices = torch.arange(actors_per_env * self.num_envs, dtype=torch.int32, device=self.device).view(self.num_envs, actors_per_env)
         self.all_gankenkun_indices = actors_per_env * torch.arange(self.num_envs, dtype=torch.int32, device=self.device)
 
         self.reset_idx(torch.arange(self.num_envs, device=self.device))
@@ -295,11 +298,11 @@ class GankenKunKick(VecTask):
         self.actions[:, self.right_waist_pitch_mimic_joint] = self.actions[:, self.right_waist_pitch_joint_index]
         self.actions[:, self.left_waist_pitch_mimic_joint] = self.actions[:, self.left_waist_pitch_joint_index]
 
-        self.actions[:, self.right_ankle_roll_joint_index] = -self.actions[:, self.right_waist_roll_joint_index]
-        self.actions[:, self.left_ankle_roll_joint_index] = -self.actions[:, self.left_waist_roll_joint_index]
+        #self.actions[:, self.right_ankle_roll_joint_index] = -self.actions[:, self.right_waist_roll_joint_index]
+        #self.actions[:, self.left_ankle_roll_joint_index] = -self.actions[:, self.left_waist_roll_joint_index]
 
-        self.actions[:, self.right_ankle_pitch_joint_index] = 0
-        self.actions[:, self.left_ankle_pitch_joint_index] = 0
+        #self.actions[:, self.right_ankle_pitch_joint_index] = 0
+        #self.actions[:, self.left_ankle_pitch_joint_index] = 0
 
         targets = self.action_scale * self.actions + self.default_dof_pos
         self.gym.set_dof_position_target_tensor(self.sim, gymtorch.unwrap_tensor(targets))
@@ -315,10 +318,10 @@ class GankenKunKick(VecTask):
         self.compute_reward(self.actions)
 
     def compute_reward(self, actions):
-        self.rew_buf[:], self.reset_buf[:], rew_lin_vel_xy, rew_ang_vel_z = compute_gankenkun_reward(
+        self.rew_buf[:], self.reset_buf[:], rew_ball_vel, rew_torque = compute_gankenkun_reward(
             # tensors
             self.root_states,
-            self.commands,
+            #self.commands,
             self.torques,
             self.contact_forces,
             self.knee_indices,
@@ -330,8 +333,8 @@ class GankenKunKick(VecTask):
             self.max_episode_length,
         )
         # log episode reward sums
-        self.episode_sums["lin_vel_xy"] += rew_lin_vel_xy
-        self.episode_sums["ang_vel_z"] += rew_ang_vel_z
+        self.episode_sums["ball_vel"] += rew_ball_vel
+        self.episode_sums["torque"] += rew_torque
 
     def compute_observations(self):
         self.gym.refresh_dof_state_tensor(self.sim)  # done in step
@@ -341,15 +344,15 @@ class GankenKunKick(VecTask):
 
         self.obs_buf[:] = compute_gankenkun_observations(  # tensors
                                                         self.root_states,
-                                                        self.commands,
+                                                        #self.commands,
                                                         self.dof_pos,
                                                         self.default_dof_pos,
                                                         self.dof_vel,
                                                         self.gravity_vec,
                                                         self.actions,
                                                         # scales
-                                                        self.lin_vel_scale,
-                                                        self.ang_vel_scale,
+                                                        #self.lin_vel_scale,
+                                                        #self.ang_vel_scale,
                                                         self.dof_pos_scale,
                                                         self.dof_vel_scale
         )
@@ -366,10 +369,11 @@ class GankenKunKick(VecTask):
         self.dof_vel[env_ids] = velocities
 
         env_ids_int32 = env_ids.to(dtype=torch.int32)
+        actor_indices = self.all_actor_indices[env_ids_int32].flatten()
 
         self.gym.set_actor_root_state_tensor_indexed(self.sim,
                                                      gymtorch.unwrap_tensor(self.initial_root_states),
-                                                     gymtorch.unwrap_tensor(env_ids_int32), len(env_ids_int32))
+                                                     gymtorch.unwrap_tensor(actor_indices), len(actor_indices))
 
         gankenkun_indices = self.all_gankenkun_indices[env_ids].flatten()
 
@@ -377,9 +381,9 @@ class GankenKunKick(VecTask):
                                               gymtorch.unwrap_tensor(self.dof_state),
                                               gymtorch.unwrap_tensor(gankenkun_indices), len(gankenkun_indices))
 
-        self.commands_x[env_ids] = torch_rand_float(self.command_x_range[0], self.command_x_range[1], (len(env_ids), 1), device=self.device).squeeze()
-        self.commands_y[env_ids] = torch_rand_float(self.command_y_range[0], self.command_y_range[1], (len(env_ids), 1), device=self.device).squeeze()
-        self.commands_yaw[env_ids] = torch_rand_float(self.command_yaw_range[0], self.command_yaw_range[1], (len(env_ids), 1), device=self.device).squeeze()
+        #self.commands_x[env_ids] = torch_rand_float(self.command_x_range[0], self.command_x_range[1], (len(env_ids), 1), device=self.device).squeeze()
+        #self.commands_y[env_ids] = torch_rand_float(self.command_y_range[0], self.command_y_range[1], (len(env_ids), 1), device=self.device).squeeze()
+        #self.commands_yaw[env_ids] = torch_rand_float(self.command_yaw_range[0], self.command_yaw_range[1], (len(env_ids), 1), device=self.device).squeeze()
 
         self.progress_buf[env_ids] = 0
         self.reset_buf[env_ids] = 1
@@ -394,12 +398,11 @@ class GankenKunKick(VecTask):
 ###=========================jit functions=========================###
 #####################################################################
 
-
 @torch.jit.script
 def compute_gankenkun_reward(
     # tensors
     root_states,
-    commands,
+    #commands,
     torques,
     contact_forces,
     knee_indices,
@@ -411,64 +414,68 @@ def compute_gankenkun_reward(
     max_episode_length
 ):
     # (reward, reset, feet_in air, feet_air_time, episode sums)
-    # type: (Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Dict[str, float], int, int) -> Tuple[Tensor, Tensor, Tensor, Tensor]
+    # type: (Tensor, Tensor, Tensor, Tensor, Tensor, Dict[str, float], int, int) -> Tuple[Tensor, Tensor, Tensor, Tensor]
 
     # prepare quantities (TODO: return from obs ?)
-    base_quat = root_states[:, 0, 3:7]
-    base_lin_vel = quat_rotate_inverse(base_quat, root_states[:, 0, 7:10])
-    base_ang_vel = quat_rotate_inverse(base_quat, root_states[:, 0, 10:13])
+    #base_quat = root_states[:, 3:7]
+    #base_lin_vel = quat_rotate_inverse(base_quat, root_states[:, 7:10])
+    #base_ang_vel = quat_rotate_inverse(base_quat, root_states[:, 10:13])
 
     # velocity tracking reward
-    lin_vel_error = torch.sum(torch.square(commands[:, :2] - base_lin_vel[:, :2]), dim=1)
-    ang_vel_error = torch.square(commands[:, 2] - base_ang_vel[:, 2])
-    rew_lin_vel_xy = torch.exp(-lin_vel_error/0.25) * rew_scales["lin_vel_xy"]
-    rew_ang_vel_z = torch.exp(-ang_vel_error/0.25) * rew_scales["ang_vel_z"]
+    #lin_vel_error = torch.sum(torch.square(commands[:, :2] - base_lin_vel[:, :2]), dim=1)
+    #ang_vel_error = torch.square(commands[:, 2] - base_ang_vel[:, 2])
+    #rew_lin_vel_xy = torch.exp(-lin_vel_error/0.25) * rew_scales["lin_vel_xy"]
+    #rew_ang_vel_z = torch.exp(-ang_vel_error/0.25) * rew_scales["ang_vel_z"]
+
+    ball_vel = root_states[:, 1, 7]
+    rew_ball_vel = ball_vel * rew_scales["ball_velocity"]
 
     # torque penalty
     rew_torque = torch.sum(torch.abs(torques), dim=1) * rew_scales["torque"]
-    rew_limit_torque = torch.any(torch.abs(torques) > 10, dim=1) * 0.01
+    #rew_limit_torque = torch.any(torch.abs(torques) > 10, dim=1) * 0.01
     #rew_touch_knee = torch.any(torch.norm(contact_forces[:, knee_indices, :], dim=2) > 1, dim=1)
     #rew_touch_body = torch.norm(contact_forces[:, base_index, :], dim=1) > 1
-    print("commands: ["+str(float(commands[0,0]))[:5]+", "+str(float(commands[0,1]))[:5]+"], vel: ["+str(float(base_lin_vel[0,0]))[:5]+", "+str(float(base_lin_vel[0,1]))[:5]+"], rew_vel: "+str(float(rew_lin_vel_xy[0]))[:6]+ ", rew_torque: "+str(float(rew_torque[0]))[:6]+ ", rew_limit_torque: "+str(float(-rew_limit_torque[0]))[:6])
+    #print("commands: ["+str(float(commands[0,0]))[:5]+", "+str(float(commands[0,1]))[:5]+"], vel: ["+str(float(base_lin_vel[0,0]))[:5]+", "+str(float(base_lin_vel[0,1]))[:5]+"], rew_vel: "+str(float(rew_lin_vel_xy[0]))[:6]+ ", rew_torque: "+str(float(rew_torque[0]))[:6]+ ", rew_limit_torque: "+str(float(-rew_limit_torque[0]))[:6])
 
-    total_reward = rew_lin_vel_xy + rew_ang_vel_z + rew_torque - rew_limit_torque
-    total_reward = torch.clip(total_reward, 0., None)
+    #total_reward = rew_lin_vel_xy + rew_ang_vel_z + rew_torque - rew_limit_torque
+
+    total_reward = rew_torque + rew_ball_vel
+    #total_reward = torch.clip(total_reward, 0., None)
     # reset agents
     reset = torch.norm(contact_forces[:, base_index, :], dim=1) > 1.
     reset = reset | torch.any(torch.norm(contact_forces[:, knee_indices, :], dim=2) > 1., dim=1)
     time_out = episode_lengths >= max_episode_length - 1  # no terminal reward for time-outs
     reset = reset | time_out
 
-    return total_reward.detach(), reset, rew_lin_vel_xy, rew_ang_vel_z
-
+    return total_reward.detach(), reset, rew_ball_vel, rew_torque
 
 @torch.jit.script
 def compute_gankenkun_observations(root_states,
-                                commands,
+                                #commands,
                                 dof_pos,
                                 default_dof_pos,
                                 dof_vel,
                                 gravity_vec,
                                 actions,
-                                lin_vel_scale,
-                                ang_vel_scale,
+                                #lin_vel_scale,
+                                #ang_vel_scale,
                                 dof_pos_scale,
                                 dof_vel_scale
                                 ):
 
-    # type: (Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, float, float, float, float) -> Tensor
+    # type: (Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, float, float) -> Tensor
     base_quat = root_states[:, 0, 3:7]
-    base_lin_vel = quat_rotate_inverse(base_quat, root_states[:, 0, 7:10]) * lin_vel_scale
-    base_ang_vel = quat_rotate_inverse(base_quat, root_states[:, 0, 10:13]) * ang_vel_scale
+    #base_lin_vel = quat_rotate_inverse(base_quat, root_states[:, 0, 7:10]) * lin_vel_scale
+    #base_ang_vel = quat_rotate_inverse(base_quat, root_states[:, 0, 10:13]) * ang_vel_scale
     projected_gravity = quat_rotate(base_quat, gravity_vec)
     dof_pos_scaled = (dof_pos - default_dof_pos) * dof_pos_scale
 
-    commands_scaled = commands*torch.tensor([lin_vel_scale, lin_vel_scale, ang_vel_scale], requires_grad=False, device=commands.device)
+    #commands_scaled = commands*torch.tensor([lin_vel_scale, lin_vel_scale, ang_vel_scale], requires_grad=False, device=commands.device)
 
-    obs = torch.cat((base_lin_vel,
-                     base_ang_vel,
+    obs = torch.cat((#base_lin_vel,
+                     #base_ang_vel,
                      projected_gravity,
-                     commands_scaled,
+                     #commands_scaled,
                      dof_pos_scaled,
                      dof_vel*dof_vel_scale,
                      actions

@@ -81,8 +81,9 @@ env:
 
   learn:
     # rewards
-    linearVelocityXYRewardScale: 1.0
-    angularVelocityZRewardScale: 0.5
+    #linearVelocityXYRewardScale: 1.0
+    #angularVelocityZRewardScale: 0.5
+    ballVelocityRewardScale: 100.0
     torqueRewardScale: -0.001 
 
     # normalization
@@ -92,7 +93,7 @@ env:
     dofVelocityScale: 0.05
 
     # episode length in seconds
-    episodeLength_s: 50
+    episodeLength_s: 5
 
   # viewer cam:
   viewer:
