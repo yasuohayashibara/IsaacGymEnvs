@@ -5,7 +5,7 @@ physics_engine: ${..physics_engine}
 
 env:
   numEnvs: ${resolve_default:4096,${...num_envs}}
-  envSpacing: 2.  # [m]
+  envSpacing: 4.  # [m]
 
   clipObservations: 5.0
   clipActions: 1.0
@@ -22,7 +22,7 @@ env:
     vAngular: [0.0, 0.0, 0.0]  # x,y,z [rad/s]
 
   ballInitState:
-    pos: [0.2, 0.0, 0.07] # x,y,z [m]
+    pos: [1.0, 0.0, 0.07] # x,y,z [m]
     rot: [0.0, 0.0, 0.0, 1.0] # x,y,z,w [quat]
     vLinear: [0.0, 0.0, 0.0]  # x,y,z [m/s]
     vAngular: [0.0, 0.0, 0.0]  # x,y,z [rad/s]
@@ -82,9 +82,9 @@ env:
   learn:
     # rewards
     ballVelocityRewardScale: 10.0
-    ballDistanceScale: 0.01
+    ballDistanceScale: 1.0
     torqueRewardScale: -0.001
-    fallScale: -0.1
+    fallScale: -100.0
 
     # normalization
     linearVelocityScale: 2.0
