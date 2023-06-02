@@ -53,9 +53,11 @@ class GankenKunKick(VecTask):
         # reward scales
         self.rew_scales = {}
         self.rew_scales["ball_velocity"] = self.cfg["env"]["learn"]["ballVelocityRewardScale"]
-        self.rew_scales["ball_distance"] = self.cfg["env"]["learn"]["ballDistanceScale"]
+        self.rew_scales["ball_distance"] = self.cfg["env"]["learn"]["ballDistanceRewardScale"]
         self.rew_scales["torque"] = self.cfg["env"]["learn"]["torqueRewardScale"]
-        self.rew_scales["fall"] = self.cfg["env"]["learn"]["fallScale"]
+        self.rew_scales["fall"] = self.cfg["env"]["learn"]["fallRewardScale"]
+        self.rew_scales["goal"] = self.cfg["env"]["learn"]["goalRewardScale"]
+        self.rew_scales["ball_out"] = self.cfg["env"]["learn"]["ballOutRewardScale"]
 
         # randomization
         self.randomization_params = self.cfg["task"]["randomization_params"]
@@ -143,10 +145,11 @@ class GankenKunKick(VecTask):
         self.gravity_vec = to_torch(get_axis_params(-1., self.up_axis_idx), device=self.device).repeat((self.num_envs, 1))
         self.actions = torch.zeros(self.num_envs, self.num_actions, dtype=torch.float, device=self.device, requires_grad=False)
         self.forward_vec = to_torch([1, 0, 0], device=self.device).repeat((self.num_envs, 1))
+        self.goal_pos = to_torch([4.5, 0], device=self.device).repeat((self.num_envs, 1))
 
         # reward episode sums
         torch_zeros = lambda : torch.zeros(self.num_envs, dtype=torch.float, device=self.device, requires_grad=False)
-        self.episode_sums = {"ball_vel_x": torch_zeros(), "ball_distance": torch_zeros(), "torque": torch_zeros(), "fall": torch_zeros()}
+        self.episode_sums = {"ball_velocity": torch_zeros(), "ball_distance": torch_zeros(), "torque": torch_zeros(), "fall": torch_zeros(), "goal": torch_zeros(), "ball_out": torch_zeros()}
 
         self.all_actor_indices = torch.arange(actors_per_env * self.num_envs, dtype=torch.int32, device=self.device).view(self.num_envs, actors_per_env)
         self.all_gankenkun_indices = actors_per_env * torch.arange(self.num_envs, dtype=torch.int32, device=self.device)
@@ -219,12 +222,10 @@ class GankenKunKick(VecTask):
 
         # create ball asset
         ball_asset_file = "urdf/GankenKun/ball.urdf"
-        #self.ball_radius = 0.07
         ball_options = gymapi.AssetOptions()
         ball_options.angular_damping = 0.77
         ball_options.linear_damping = 0.77
         ball_asset = self.gym.load_asset(self.sim, asset_root, ball_asset_file, ball_options)
-        #ball_asset = self.gym.create_sphere(self.sim, self.ball_radius, ball_options)
         ball_init_pose = gymapi.Transform()
         ball_init_pose.p = gymapi.Vec3(0.2, 0, 0.07)
 
@@ -302,13 +303,14 @@ class GankenKunKick(VecTask):
         self.compute_reward(self.actions)
 
     def compute_reward(self, actions):
-        self.rew_buf[:], self.reset_buf[:], rew_ball_vel_x, rew_ball_distance, rew_torque, rew_fall = compute_gankenkun_reward(
+        self.rew_buf[:], self.reset_buf[:], rew_ball_velocity, rew_ball_distance, rew_torque, rew_fall, rew_goal, rew_ball_out = compute_gankenkun_reward(
             # tensors
             self.root_states,
             self.torques,
             self.contact_forces,
             self.knee_indices,
             self.progress_buf,
+            self.goal_pos,
             # Dict
             self.rew_scales,
             # other
@@ -316,10 +318,12 @@ class GankenKunKick(VecTask):
             self.max_episode_length,
         )
         # log episode reward sums
-        self.episode_sums["ball_vel_x"] += rew_ball_vel_x
+        self.episode_sums["ball_velocity"] += rew_ball_velocity
         self.episode_sums["ball_distance"] += rew_ball_distance
         self.episode_sums["torque"] += rew_torque
         self.episode_sums["fall"] += rew_fall
+        self.episode_sums["goal"] += rew_goal
+        self.episode_sums["ball_out"] += rew_ball_out
 
     def compute_observations(self):
         self.gym.refresh_dof_state_tensor(self.sim)  # done in step
@@ -385,11 +389,11 @@ class GankenKunKick(VecTask):
 def compute_gankenkun_reward(
     # tensors
     root_states,
-    #commands,
     torques,
     contact_forces,
     knee_indices,
     episode_lengths,
+    goal_pos,
     # Dict
     rew_scales,
     # other
@@ -397,13 +401,13 @@ def compute_gankenkun_reward(
     max_episode_length
 ):
     # (reward, reset, feet_in air, feet_air_time, episode sums)
-    # type: (Tensor, Tensor, Tensor, Tensor, Tensor, Dict[str, float], int, int) -> Tuple[Tensor, Tensor, Tensor, Tensor, Tensor, Tensor]
+    # type: (Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Dict[str, float], int, int) -> Tuple[Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Tensor]
 
     is_fall = torch.norm(contact_forces[:, base_index, :], dim=1) > 1.
     is_fall = is_fall | torch.any(torch.norm(contact_forces[:, knee_indices, :], dim=2) > 1., dim=1)
 
-    ball_vel_x = root_states[:, 1, 7]
-    rew_ball_vel_x = ball_vel_x * rew_scales["ball_velocity"]
+    ball_velocity = root_states[:, 1, 7]
+    rew_ball_velocity = ball_velocity * rew_scales["ball_velocity"]
 
     ball_pos = root_states[:, 1, :2]
     base_pos = root_states[:, 0, :2]
@@ -415,13 +419,22 @@ def compute_gankenkun_reward(
 
     rew_fall = is_fall * rew_scales["fall"]
 
-    total_reward = rew_ball_vel_x + rew_ball_distance + rew_torque + rew_fall
+    # goal
+
+    ball_out = ball_pos[:, 0] > 4.5
+    is_goal = ball_out & (torch.abs(ball_pos[:, 1]) < 1.3)
+    ball_out = ball_out | (torch.abs(ball_pos[:, 1]) > 3.0)
+
+    rew_goal = is_goal * rew_scales["goal"]
+    rew_ball_out = ball_out * rew_scales["ball_out"]
+
+    total_reward = rew_ball_velocity + rew_ball_velocity + rew_torque + rew_fall + rew_goal + rew_ball_out
 
     # reset agents
     time_out = episode_lengths >= max_episode_length - 1  # no terminal reward for time-outs
-    reset = is_fall | time_out
+    reset = is_fall | time_out | ball_out
 
-    return total_reward.detach(), reset, rew_ball_vel_x, rew_ball_distance, rew_torque, rew_fall
+    return total_reward.detach(), reset, rew_ball_velocity, rew_ball_distance, rew_torque, rew_fall, rew_goal, rew_ball_out
 
 @torch.jit.script
 def compute_gankenkun_observations(root_states,

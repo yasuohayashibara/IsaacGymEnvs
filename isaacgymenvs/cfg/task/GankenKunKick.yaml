@@ -82,9 +82,11 @@ env:
   learn:
     # rewards
     ballVelocityRewardScale: 10.0
-    ballDistanceScale: 1.0
+    ballDistanceRewardScale: 1.0
     torqueRewardScale: -0.001
-    fallScale: -100.0
+    fallRewardScale: -100.0
+    goalRewardScale: 10000.0
+    ballOutRewardScale: -100.0
 
     # normalization
     linearVelocityScale: 2.0
@@ -98,8 +100,8 @@ env:
   # viewer cam:
   viewer:
     refEnv: 0
-    pos: [-1.0, -1.0, 1.0]  # [m]
-    lookat: [0, 0, 0.5]  # [m]
+    pos: [-1.0, 0.0, 1.0]  # [m]
+    lookat: [1.0, 0.0, 0.5]  # [m]
 
   # set to True if you use camera sensors in the environment
   enableCameraSensors: False
