@@ -84,7 +84,8 @@ class GankenKunKick(VecTask):
         ball_v_ang = self.cfg["env"]["ballInitState"]["vAngular"]
         ball_state = ball_pos + ball_rot + ball_v_lin + ball_v_ang
 
-        self.root_init_state = [state, ball_state]
+        field_state = [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]
+        self.root_init_state = [state, ball_state, field_state]
 
         # default joint positions
         self.named_default_joint_angles = self.cfg["env"]["defaultJointAngles"]
@@ -123,7 +124,7 @@ class GankenKunKick(VecTask):
         self.gym.refresh_dof_force_tensor(self.sim)
 
         # create some wrapper tensors for different slices
-        actors_per_env = 2
+        actors_per_env = 3
         self.root_states = gymtorch.wrap_tensor(actor_root_state).view(self.num_envs, actors_per_env, 13)
         self.dof_state = gymtorch.wrap_tensor(dof_state_tensor)
         self.dof_pos = self.dof_state.view(self.num_envs, self.num_dof, 2)[..., 0]
@@ -233,7 +234,22 @@ class GankenKunKick(VecTask):
         env_upper = gymapi.Vec3(spacing, spacing, spacing)
         self.gankenkun_handles = []
         self.ball_handles = []
+        self.field_handles = []
         self.envs = []
+
+        # create field asset
+        field_asset_file = "urdf/GankenKun/field.urdf"
+        field_options = gymapi.AssetOptions()
+        field_options.flip_visual_attachments = True
+        field_options.fix_base_link = True
+        field_options.collapse_fixed_joints = True
+        field_options.disable_gravity = True
+        field_options.thickness = 0.001
+        field_options.default_dof_drive_mode = gymapi.DOF_MODE_POS
+        field_options.use_mesh_materials = True
+        field_asset = self.gym.load_asset(self.sim, asset_root, field_asset_file, field_options)
+        field_init_pose = gymapi.Transform()
+        field_init_pose.p = gymapi.Vec3(0.4, 0, 0.07)
 
         for i in range(self.num_envs):
             # create env instance
@@ -241,8 +257,10 @@ class GankenKunKick(VecTask):
             gankenkun_handle = self.gym.create_actor(env_ptr, gankenkun_asset, start_pose, "gankenkun", i, 0, 0)
             self.gym.set_actor_dof_properties(env_ptr, gankenkun_handle, dof_props)
             self.gym.enable_actor_dof_force_sensors(env_ptr, gankenkun_handle)
-            ball_handle = self.gym.create_actor(env_ptr, ball_asset, ball_init_pose, "ball", i, 0, 0)
+            ball_handle = self.gym.create_actor(env_ptr, ball_asset, ball_init_pose, "ball", i, 1, 0)
             self.ball_handles.append(ball_handle)
+            field_handle = self.gym.create_actor(env_ptr, field_asset, field_init_pose, "field", i, 2, 0)
+            self.field_handles.append(field_handle)
             self.envs.append(env_ptr)
             self.gankenkun_handles.append(gankenkun_handle)
 

@@ -5,7 +5,7 @@ physics_engine: ${..physics_engine}
 
 env:
   numEnvs: ${resolve_default:4096,${...num_envs}}
-  envSpacing: 4.  # [m]
+  envSpacing: 5.  # [m]
 
   clipObservations: 5.0
   clipActions: 1.0
@@ -100,8 +100,8 @@ env:
   # viewer cam:
   viewer:
     refEnv: 0
-    pos: [-1.0, 0.0, 1.0]  # [m]
-    lookat: [1.0, 0.0, 0.5]  # [m]
+    pos: [-6.0, 320.0, 3.0]  # [m]
+    lookat: [2.0, 320.0, 0.5]  # [m]
 
   # set to True if you use camera sensors in the environment
   enableCameraSensors: False
