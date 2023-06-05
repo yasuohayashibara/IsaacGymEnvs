@@ -240,7 +240,7 @@
     <dynamics damping="3.48" friction="0.197"/>
     <axis xyz="0 0 1"/>
   </joint>
-  <joint name="left_waist_roll_mimic_joint" type="revolute">
+  <joint name="left_waist_roll_mimic_joint" type="fixed">
     <parent link="left_waist_roll_link"/>
     <child link="left_slider_crank_link"/>
     <origin rpy="0 0 0" xyz="-0.018 0 -0.091475"/>
@@ -527,7 +527,7 @@
     <dynamics damping="3.48" friction="0.197"/>
     <axis xyz="0 0 1"/>
   </joint>
-  <joint name="right_waist_roll_mimic_joint" type="revolute">
+  <joint name="right_waist_roll_mimic_joint" type="fixed">
     <parent link="right_waist_roll_link"/>
     <child link="right_slider_crank_link"/>
     <origin rpy="0 0 0" xyz="-0.018 0 -0.091475"/>

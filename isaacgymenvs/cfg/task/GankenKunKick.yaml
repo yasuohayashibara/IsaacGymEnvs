@@ -40,39 +40,25 @@ env:
     controlFrequencyInv: 1 # 100 Hz
 
   defaultJointAngles:  # = target angles when action = 0.0
-    head_yaw_joint: 0.0   # [rad]
-
-    left_shoulder_pitch_joint: 0.0   # [rad]
-    left_shoulder_roll_joint: 0.0   # [rad]
-    left_elbow_pitch_joint: 0.0   # [rad]
-
+    right_ankle_roll_joint: 0.0   # [rad]
+    right_ankle_pitch_joint: 0.0   # [rad]
+    right_knee_pitch_joint: 0.2   # [rad]
+    right_waist_pitch_joint: -0.2   # [rad]
+    right_waist_roll_joint: 0.0   # [rad]
+    right_waist_yaw_joint: 0.0   # [rad]
     right_shoulder_pitch_joint: 0.0   # [rad]
     right_shoulder_roll_joint: 0.0   # [rad]
     right_elbow_pitch_joint: 0.0   # [rad]
-
-    left_waist_yaw_joint: 0.0   # [rad]
-    left_waist_roll_joint: 0.0   # [rad]
-    left_waist_roll_mimic_joint: 0.0   # [rad]
-    left_waist_pitch_joint: -0.2   # [rad]
-    left_waist_pitch_mimic_joint: -0.2   # [rad]
-    left_knee_pitch_mimic_joint: 0.2   # [rad]
-    left_knee_pitch_joint: 0.2   # [rad]
-    left_shin_pitch_mimic_joint: 0.2   # [rad]
-    left_ankle_pitch_mimic_joint: -0.2   # [rad]
-    left_ankle_pitch_joint: 0.0   # [rad]
     left_ankle_roll_joint: 0.0   # [rad]
-
-    right_waist_yaw_joint: 0.0   # [rad]
-    right_waist_roll_joint: 0.0   # [rad]
-    right_waist_roll_mimic_joint: 0.0   # [rad]
-    right_waist_pitch_joint: -0.2   # [rad]
-    right_waist_pitch_mimic_joint: -0.2   # [rad]
-    right_knee_pitch_mimic_joint: 0.2   # [rad]
-    right_knee_pitch_joint: 0.2   # [rad]
-    right_shin_pitch_mimic_joint: 0.2   # [rad]
-    right_ankle_pitch_mimic_joint: -0.2   # [rad]
-    right_ankle_pitch_joint: 0.0   # [rad]
-    right_ankle_roll_joint: 0.0   # [rad]
+    left_ankle_pitch_joint: 0.0   # [rad]
+    left_knee_pitch_joint: 0.2   # [rad]
+    left_waist_pitch_joint: -0.2   # [rad]
+    left_waist_roll_joint: 0.0   # [rad]
+    left_waist_yaw_joint: 0.0   # [rad]
+    left_shoulder_pitch_joint: 0.0   # [rad]
+    left_shoulder_roll_joint: 0.0   # [rad]
+    left_elbow_pitch_joint: 0.0   # [rad]
+    head_yaw_joint: 0.0   # [rad]
 
   urdfAsset:
     collapseFixedJoints: True

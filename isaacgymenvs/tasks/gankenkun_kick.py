@@ -87,13 +87,44 @@ class GankenKunKick(VecTask):
         field_state = [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]
         self.root_init_state = [state, ball_state, field_state]
 
+        # action_list
+        fwd, rev = 1, -1
+        self.named_action_list = [
+            [["right_ankle_roll_joint", fwd]],
+            [["right_ankle_pitch_joint", fwd]],
+            [["right_knee_pitch_joint", fwd], ["right_ankle_pitch_mimic_joint", rev],["right_shin_pitch_mimic_joint", fwd]],
+            [["right_waist_pitch_joint", fwd], ["right_knee_pitch_mimic_joint", rev],["right_waist_pitch_mimic_joint", fwd]],
+            [["right_waist_roll_joint", fwd]],
+            [["right_waist_yaw_joint", fwd]],
+            [["right_shoulder_pitch_joint", fwd]],
+            [["right_shoulder_roll_joint", fwd]],
+            [["right_elbow_pitch_joint", fwd]],
+            [["left_ankle_roll_joint", fwd]],
+            [["left_ankle_pitch_joint", fwd]],
+            [["left_knee_pitch_joint", fwd], ["left_ankle_pitch_mimic_joint", rev],["left_shin_pitch_mimic_joint", fwd]],
+            [["left_waist_pitch_joint", fwd], ["left_knee_pitch_mimic_joint", rev],["left_waist_pitch_mimic_joint", fwd]],
+            [["left_waist_roll_joint", fwd]],
+            [["left_waist_yaw_joint", fwd]],
+            [["left_shoulder_pitch_joint", fwd]],
+            [["left_shoulder_roll_joint", fwd]],
+            [["left_elbow_pitch_joint", fwd]],
+            [["head_yaw_joint", fwd]]
+        ]
+
         # default joint positions
         self.named_default_joint_angles = self.cfg["env"]["defaultJointAngles"]
 
-        self.cfg["env"]["numObservations"] = 96
-        self.cfg["env"]["numActions"] = 29
+        self.cfg["env"]["numObservations"] = 82
+        self.cfg["env"]["numActions"] = 19
 
         super().__init__(config=self.cfg, rl_device=rl_device, sim_device=sim_device, graphics_device_id=graphics_device_id, headless=headless, virtual_screen_capture=virtual_screen_capture, force_render=force_render)
+
+        # action to joint id and direction
+        self.action_list = [[] for _ in range(len(self.named_action_list))]
+        for i in range(len(self.named_action_list)):
+            actions = self.named_action_list[i]
+            for action in actions:
+                self.action_list[i].append([self.dof_names.index(action[0]),action[1]])
 
         # other
         self.dt = self.sim_params.dt
@@ -134,10 +165,15 @@ class GankenKunKick(VecTask):
 
         self.default_dof_pos = torch.zeros_like(self.dof_pos, dtype=torch.float, device=self.device, requires_grad=False)
 
-        for i in range(self.cfg["env"]["numActions"]):
+        for i in range(len(self.dof_pos[0])):
             name = self.dof_names[i]
-            angle = self.named_default_joint_angles[name]
-            self.default_dof_pos[:, i] = angle
+            if name in self.named_default_joint_angles.keys():
+                angle = self.named_default_joint_angles[name]
+                self.default_dof_pos[:, i] = angle
+        for actions in self.action_list:
+            if len(actions) > 1:
+                for i in range(1, len(actions)):
+                    self.default_dof_pos[:, actions[i][0]] = actions[i][1] * self.default_dof_pos[:, actions[0][0]]
 
         # initialize some data used later on
         self.extras = {}
@@ -145,6 +181,7 @@ class GankenKunKick(VecTask):
         self.initial_root_states[:] = to_torch(self.root_init_state, device=self.device, requires_grad=False)
         self.gravity_vec = to_torch(get_axis_params(-1., self.up_axis_idx), device=self.device).repeat((self.num_envs, 1))
         self.actions = torch.zeros(self.num_envs, self.num_actions, dtype=torch.float, device=self.device, requires_grad=False)
+        self.joint_actions = torch.zeros(self.num_envs, self.num_dof, dtype=torch.float, device=self.device, requires_grad=False)
         self.forward_vec = to_torch([1, 0, 0], device=self.device).repeat((self.num_envs, 1))
         self.goal_pos = to_torch([4.5, 0], device=self.device).repeat((self.num_envs, 1))
 
@@ -271,43 +308,15 @@ class GankenKunKick(VecTask):
 
         self.base_index = self.gym.find_actor_rigid_body_handle(self.envs[0], self.gankenkun_handles[0], "base_link")
 
-        self.right_waist_yaw_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_waist_yaw_joint")
-        self.right_waist_roll_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_waist_roll_joint")
-        self.right_ankle_roll_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_ankle_roll_joint")
-        self.right_knee_pitch_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_knee_pitch_joint")
-        self.right_knee_pitch_mimic_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_knee_pitch_mimic_joint")
-        self.right_shin_pitch_mimic_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_shin_pitch_mimic_joint")
-        self.right_ankle_pitch_mimic_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_ankle_pitch_mimic_joint")
-        self.right_waist_pitch_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_waist_pitch_joint")
-        self.right_knee_pitch_mimic_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_knee_pitch_mimic_joint")
-        self.right_waist_pitch_mimic_joint = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_waist_pitch_mimic_joint")
-        self.right_ankle_pitch_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "right_ankle_pitch_joint")
-
-        self.left_waist_yaw_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_waist_yaw_joint")
-        self.left_waist_roll_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_waist_roll_joint")
-        self.left_ankle_roll_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_ankle_roll_joint")
-        self.left_knee_pitch_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_knee_pitch_joint")
-        self.left_shin_pitch_mimic_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_shin_pitch_mimic_joint")
-        self.left_ankle_pitch_mimic_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_ankle_pitch_mimic_joint")
-        self.left_waist_pitch_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_waist_pitch_joint")
-        self.left_knee_pitch_mimic_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_knee_pitch_mimic_joint")
-        self.left_waist_pitch_mimic_joint = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_waist_pitch_mimic_joint")
-        self.left_ankle_pitch_joint_index = self.gym.find_actor_joint_handle(self.envs[0], self.gankenkun_handles[0], "left_ankle_pitch_joint")
-
     def pre_physics_step(self, actions):
         self.actions = actions.clone().to(self.device)
 
-        self.actions[:, self.right_ankle_pitch_mimic_joint_index] = -self.actions[:, self.right_knee_pitch_joint_index]
-        self.actions[:, self.left_ankle_pitch_mimic_joint_index] = -self.actions[:, self.left_knee_pitch_joint_index]
-        self.actions[:, self.right_shin_pitch_mimic_joint_index] = self.actions[:, self.right_knee_pitch_joint_index]
-        self.actions[:, self.left_shin_pitch_mimic_joint_index] = self.actions[:, self.left_knee_pitch_joint_index]
+        for i in range(len(self.action_list)):
+            actions = self.action_list[i]
+            for j in range(len(actions)):
+                self.joint_actions[:, actions[j][0]] = actions[j][1] * self.actions[:, i]
 
-        self.actions[:, self.right_knee_pitch_mimic_joint_index] = -self.actions[:, self.right_waist_pitch_joint_index]
-        self.actions[:, self.left_knee_pitch_mimic_joint_index] = -self.actions[:, self.left_waist_pitch_joint_index]
-        self.actions[:, self.right_waist_pitch_mimic_joint] = self.actions[:, self.right_waist_pitch_joint_index]
-        self.actions[:, self.left_waist_pitch_mimic_joint] = self.actions[:, self.left_waist_pitch_joint_index]
-
-        targets = self.action_scale * self.actions + self.default_dof_pos
+        targets = self.action_scale * self.joint_actions + self.default_dof_pos
         self.gym.set_dof_position_target_tensor(self.sim, gymtorch.unwrap_tensor(targets))
 
     def post_physics_step(self):
