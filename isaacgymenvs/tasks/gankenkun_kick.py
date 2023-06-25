@@ -107,14 +107,13 @@ class GankenKunKick(VecTask):
             [["left_waist_yaw_joint", fwd]],
             [["left_shoulder_pitch_joint", fwd]],
             [["left_shoulder_roll_joint", fwd]],
-            [["left_elbow_pitch_joint", fwd]],
-            [["head_yaw_joint", fwd]]
+            [["left_elbow_pitch_joint", fwd]]
         ]
 
         # default joint positions
         self.named_default_joint_angles = self.cfg["env"]["defaultJointAngles"]
 
-        self.cfg["env"]["numObservations"] = 82
+        self.cfg["env"]["numObservations"] = 83
         self.cfg["env"]["numActions"] = 19
 
         super().__init__(config=self.cfg, rl_device=rl_device, sim_device=sim_device, graphics_device_id=graphics_device_id, headless=headless, virtual_screen_capture=virtual_screen_capture, force_render=force_render)
@@ -132,6 +131,7 @@ class GankenKunKick(VecTask):
         self.max_episode_length = int(self.max_episode_length_s / self.dt + 0.5)
         self.Kp = self.cfg["env"]["control"]["stiffness"]
         self.Kd = self.cfg["env"]["control"]["damping"]
+        self.walking_period = self.cfg["env"]["control"]["walkingPeriod"]
 
         for key in self.rew_scales.keys():
             self.rew_scales[key] *= self.dt
@@ -184,6 +184,7 @@ class GankenKunKick(VecTask):
         self.joint_actions = torch.zeros(self.num_envs, self.num_dof, dtype=torch.float, device=self.device, requires_grad=False)
         self.forward_vec = to_torch([1, 0, 0], device=self.device).repeat((self.num_envs, 1))
         self.goal_pos = to_torch([4.5, 0], device=self.device).repeat((self.num_envs, 1))
+        self.walking_phase = torch.zeros(self.num_envs, 1, dtype=torch.float, device=self.device, requires_grad=False)
 
         # reward episode sums
         torch_zeros = lambda : torch.zeros(self.num_envs, dtype=torch.float, device=self.device, requires_grad=False)
@@ -310,6 +311,17 @@ class GankenKunKick(VecTask):
 
     def pre_physics_step(self, actions):
         self.actions = actions.clone().to(self.device)
+#        self.actions[:,:] = 0
+
+        self.walking_phase = (self.walking_phase+self.dt/self.walking_period)%1.0
+        self.walking_phase[:,0] += self.actions[:,18]*0.1
+
+        right = 1-abs(2*((self.walking_phase*2)%1)*(self.walking_phase%1<0.5)-1)
+        left = 1-abs(2*((self.walking_phase*2)%1)*(self.walking_phase%1>0.5)-1)
+        self.actions[:,2] += right[:,0]
+        self.actions[:,3] -= right[:,0]
+        self.actions[:,11] += left[:,0]
+        self.actions[:,12] -= left[:,0]
 
         for i in range(len(self.action_list)):
             actions = self.action_list[i]
@@ -366,6 +378,7 @@ class GankenKunKick(VecTask):
                                                         self.gravity_vec,
                                                         self.forward_vec,
                                                         self.actions,
+                                                        self.walking_phase,
                                                         # scales
                                                         self.dof_pos_scale,
                                                         self.dof_vel_scale
@@ -471,11 +484,11 @@ def compute_gankenkun_observations(root_states,
                                 gravity_vec,
                                 forward_vec,
                                 actions,
+                                walking_phase,
                                 dof_pos_scale,
                                 dof_vel_scale
                                 ):
-
-    # type: (Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, float, float) -> Tensor
+    # type: (Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, float, float) -> Tensor
     base_quat = root_states[:, 0, 3:7]
     projected_gravity = quat_rotate(base_quat, gravity_vec)
     dof_pos_scaled = (dof_pos - default_dof_pos) * dof_pos_scale
@@ -489,7 +502,8 @@ def compute_gankenkun_observations(root_states,
                      dof_vel*dof_vel_scale,
                      actions,
                      local_ball_pos,
-                     projected_forward
+                     projected_forward,
+                     walking_phase
                      ), dim=-1)
 
     return obs

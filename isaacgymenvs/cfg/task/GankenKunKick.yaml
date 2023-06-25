@@ -38,6 +38,7 @@ env:
     damping: 2.0     # [N*m*s/rad]
     actionScale: 0.5
     controlFrequencyInv: 1 # 100 Hz
+    walkingPeriod: 0.34
 
   defaultJointAngles:  # = target angles when action = 0.0
     right_ankle_roll_joint: 0.0   # [rad]
@@ -58,7 +59,6 @@ env:
     left_shoulder_pitch_joint: 0.0   # [rad]
     left_shoulder_roll_joint: 0.0   # [rad]
     left_elbow_pitch_joint: 0.0   # [rad]
-    head_yaw_joint: 0.0   # [rad]
 
   urdfAsset:
     collapseFixedJoints: True
