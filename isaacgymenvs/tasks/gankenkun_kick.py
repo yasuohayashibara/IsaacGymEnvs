@@ -113,7 +113,7 @@ class GankenKunKick(VecTask):
         # default joint positions
         self.named_default_joint_angles = self.cfg["env"]["defaultJointAngles"]
 
-        self.cfg["env"]["numObservations"] = 83
+        self.cfg["env"]["numObservations"] = 32
         self.cfg["env"]["numActions"] = 19
 
         super().__init__(config=self.cfg, rl_device=rl_device, sim_device=sim_device, graphics_device_id=graphics_device_id, headless=headless, virtual_screen_capture=virtual_screen_capture, force_render=force_render)
@@ -314,7 +314,7 @@ class GankenKunKick(VecTask):
 #        self.actions[:,:] = 0
 
         self.walking_phase = (self.walking_phase+self.dt/self.walking_period)%1.0
-        self.walking_phase[:,0] += self.actions[:,18]*0.1
+        self.walking_phase[:,0] += self.actions[:,18]*self.dt/self.walking_period*0.5
 
         right = 1-abs(2*((self.walking_phase*2)%1)*(self.walking_phase%1<0.5)-1)
         left = 1-abs(2*((self.walking_phase*2)%1)*(self.walking_phase%1>0.5)-1)
@@ -447,7 +447,7 @@ def compute_gankenkun_reward(
     is_fall = is_fall | torch.any(torch.norm(contact_forces[:, knee_indices, :], dim=2) > 1., dim=1)
 
     ball_velocity = root_states[:, 1, 7]
-    rew_ball_velocity = ball_velocity * rew_scales["ball_velocity"]
+    rew_ball_velocity = torch.clip(ball_velocity, 0, None) * rew_scales["ball_velocity"]
 
     ball_pos = root_states[:, 1, :2]
     base_pos = root_states[:, 0, :2]
@@ -468,7 +468,7 @@ def compute_gankenkun_reward(
     rew_goal = is_goal * rew_scales["goal"]
     rew_ball_out = ball_out * rew_scales["ball_out"]
 
-    total_reward = rew_ball_velocity + rew_ball_velocity + rew_torque + rew_fall + rew_goal + rew_ball_out
+    total_reward = rew_ball_velocity + rew_ball_distance + rew_torque + rew_fall + rew_goal + rew_ball_out
 
     # reset agents
     time_out = episode_lengths >= max_episode_length - 1  # no terminal reward for time-outs
@@ -498,9 +498,8 @@ def compute_gankenkun_observations(root_states,
     local_ball_pos = quat_rotate_inverse(base_quat, ball_pos - base_pos)
 
     obs = torch.cat((projected_gravity,
-                     dof_pos_scaled,
-                     dof_vel*dof_vel_scale,
                      actions,
+                     base_pos,
                      local_ball_pos,
                      projected_forward,
                      walking_phase
