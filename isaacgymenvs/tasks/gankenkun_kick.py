@@ -311,13 +311,12 @@ class GankenKunKick(VecTask):
 
     def pre_physics_step(self, actions):
         self.actions = actions.clone().to(self.device)
-#        self.actions[:,:] = 0
-
+        #self.actions[:,:] = 0
         self.walking_phase = (self.walking_phase+self.dt/self.walking_period)%1.0
         self.walking_phase[:,0] += self.actions[:,18]*self.dt/self.walking_period*0.5
 
-        right = 1-abs(2*((self.walking_phase*2)%1)*(self.walking_phase%1<0.5)-1)
-        left = 1-abs(2*((self.walking_phase*2)%1)*(self.walking_phase%1>0.5)-1)
+        right = 2*(1-abs(2*((self.walking_phase*2)%1)*(self.walking_phase%1<0.5)-1))
+        left = 2*(1-abs(2*((self.walking_phase*2)%1)*(self.walking_phase%1>0.5)-1))
         self.actions[:,2] += right[:,0]
         self.actions[:,3] -= right[:,0]
         self.actions[:,11] += left[:,0]
@@ -363,6 +362,7 @@ class GankenKunKick(VecTask):
         self.episode_sums["fall"] += rew_fall
         self.episode_sums["goal"] += rew_goal
         self.episode_sums["ball_out"] += rew_ball_out
+        #print(self.torques.tolist()[0])
 
     def compute_observations(self):
         self.gym.refresh_dof_state_tensor(self.sim)  # done in step
@@ -383,6 +383,7 @@ class GankenKunKick(VecTask):
                                                         self.dof_pos_scale,
                                                         self.dof_vel_scale
         )
+        #print(self.obs_buf[0])
 
     def reset_idx(self, env_ids):
         # Randomization can happen only at reset time, since it can reset actor positions on GPU
@@ -494,8 +495,10 @@ def compute_gankenkun_observations(root_states,
     dof_pos_scaled = (dof_pos - default_dof_pos) * dof_pos_scale
     projected_forward = quat_rotate(base_quat, forward_vec)
     base_pos = root_states[:, 0, 0:3]
+    base_pos[:,2] = 0
     ball_pos = root_states[:, 1, 0:3]
     local_ball_pos = quat_rotate_inverse(base_quat, ball_pos - base_pos)
+    local_ball_pos[:,2] = 0
 
     obs = torch.cat((projected_gravity,
                      actions,
