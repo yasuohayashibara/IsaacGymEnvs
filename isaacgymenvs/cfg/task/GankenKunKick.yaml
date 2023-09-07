@@ -69,7 +69,7 @@ env:
     # rewards
     ballVelocityRewardScale: 10.0
     ballDistanceRewardScale: 1.0
-    torqueRewardScale: -0.01
+    torqueRewardScale: -0.001
     fallRewardScale: -100.0
     goalRewardScale: 10000.0
     ballOutRewardScale: -100.0
