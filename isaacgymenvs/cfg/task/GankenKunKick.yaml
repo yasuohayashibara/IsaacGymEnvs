@@ -73,6 +73,7 @@ env:
     fallRewardScale: -100.0
     goalRewardScale: 10000.0
     ballOutRewardScale: -100.0
+    upRewardScale: 0.1
 
     # normalization
     linearVelocityScale: 2.0
