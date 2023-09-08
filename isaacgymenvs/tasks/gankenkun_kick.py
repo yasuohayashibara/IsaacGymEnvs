@@ -504,11 +504,11 @@ def compute_gankenkun_observations(root_states,
                                 ):
     # type: (Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, float, float) -> Tensor
     base_quat = root_states[:, 0, 3:7]
-    projected_gravity = quat_rotate(base_quat, gravity_vec)
-    #projected_gravity = gravity_vec
+    #projected_gravity = quat_rotate(base_quat, gravity_vec)
+    projected_gravity = gravity_vec
     #dof_pos_scaled = (dof_pos - default_dof_pos) * dof_pos_scale
-    projected_forward = quat_rotate(base_quat, forward_vec)
-    #projected_forward = forward_vec
+    #projected_forward = quat_rotate(base_quat, forward_vec)
+    projected_forward = forward_vec
     base_pos = root_states[:, 0, 0:3]
     base_pos[:,2] = 0
     ball_pos = root_states[:, 1, 0:3]
