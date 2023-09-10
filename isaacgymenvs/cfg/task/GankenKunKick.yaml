@@ -38,7 +38,7 @@ env:
     damping: 2.0     # [N*m*s/rad]
     actionScale: 0.2
     controlFrequencyInv: 1 # 100 Hz
-    walkingPeriod: 0.34
+    walkingPeriod: 0.68
 
   defaultJointAngles:  # = target angles when action = 0.0
     right_ankle_roll_joint: 0.0   # [rad]
@@ -73,6 +73,7 @@ env:
     fallRewardScale: -100.0
     goalRewardScale: 10000.0
     ballOutRewardScale: -100.0
+    upRewardScale: 0.001
 
     # normalization
     linearVelocityScale: 2.0
@@ -86,8 +87,8 @@ env:
   # viewer cam:
   viewer:
     refEnv: 0
-    pos: [-6.0, 320.0, 3.0]  # [m]
-    lookat: [2.0, 320.0, 0.5]  # [m]
+    pos: [-6.0, 0.0, 3.0]  # [m]
+    lookat: [2.0, 0.0, 0.5]  # [m]
 
   # set to True if you use camera sensors in the environment
   enableCameraSensors: False
