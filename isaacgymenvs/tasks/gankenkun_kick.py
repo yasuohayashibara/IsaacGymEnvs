@@ -391,6 +391,7 @@ class GankenKunKick(VecTask):
                                                         self.dof_pos_scale,
                                                         self.dof_vel_scale
         )
+        # print(print(self.obs_buf[0].cpu().detach().numpy()))
 
     def reset_idx(self, env_ids):
         # Randomization can happen only at reset time, since it can reset actor positions on GPU
@@ -467,6 +468,14 @@ def compute_gankenkun_reward(
     base_pos = root_states[:, 0, :2]
     ball_distance = torch.sum(torch.square(ball_pos - base_pos), dim=1)
     rew_ball_distance = torch.exp(-ball_distance/0.25) * rew_scales["ball_distance"]
+
+    #local_ball_pos = ball_pos - base_pos
+    #norms = torch.norm(local_ball_pos, dim=1, keepdim=True)
+    #unit_vectors = local_ball_pos / norms
+    #base_vel = root_states[:, 0, 7:9]
+    #ball_approach_vel = torch.bmm(unit_vectors.view(unit_vectors.size(0), 1, unit_vectors.size(1)), base_vel.view(base_vel.size(0), base_vel.size(1), 1))
+    #ball_approach_vel = torch.clamp(ball_approach_vel.squeeze(), min=0)
+    #rew_ball_distance = ball_approach_vel * rew_scales["ball_distance"]
 
     # torque penalty
     rew_torque = torch.sum(torch.abs(torques), dim=1) * rew_scales["torque"]
