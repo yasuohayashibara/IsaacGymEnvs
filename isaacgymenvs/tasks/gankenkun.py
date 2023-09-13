@@ -109,7 +109,7 @@ class GankenKun(VecTask):
         # default joint positions
         self.named_default_joint_angles = self.cfg["env"]["defaultJointAngles"]
 
-        self.cfg["env"]["numObservations"] = 26
+        self.cfg["env"]["numObservations"] = 32
         self.cfg["env"]["numActions"] = 19
 
         super().__init__(config=self.cfg, rl_device=rl_device, sim_device=sim_device, graphics_device_id=graphics_device_id, headless=headless, virtual_screen_capture=virtual_screen_capture, force_render=force_render)
@@ -222,7 +222,7 @@ class GankenKun(VecTask):
         asset_options.density = 0.001
         asset_options.angular_damping = 0.01
         asset_options.linear_damping = 0.0
-        asset_options.armature = 0.007
+        asset_options.armature = 0.05
         asset_options.thickness = 0.01
         asset_options.disable_gravity = False
 
@@ -466,18 +466,18 @@ def compute_gankenkun_observations(root_states,
     # type: (Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, Tensor, float, float, float, float) -> Tensor
     base_quat = root_states[:, 3:7]
 
-    #base_lin_vel = quat_rotate_inverse(base_quat, root_states[:, 7:10]) * lin_vel_scale
-    #base_ang_vel = quat_rotate_inverse(base_quat, root_states[:, 10:13]) * ang_vel_scale
-    #projected_gravity = quat_rotate(base_quat, gravity_vec)
-    projected_gravity = gravity_vec
+    base_lin_vel = quat_rotate_inverse(base_quat, root_states[:, 7:10]) * lin_vel_scale
+    base_ang_vel = quat_rotate_inverse(base_quat, root_states[:, 10:13]) * ang_vel_scale
+    projected_gravity = quat_rotate(base_quat, gravity_vec)
+    #projected_gravity = gravity_vec
     dof_pos_scaled = (dof_pos - default_dof_pos) * dof_pos_scale
 
     commands_scaled = commands*torch.tensor([lin_vel_scale, lin_vel_scale, ang_vel_scale], requires_grad=False, device=commands.device)
 
     obs = torch.cat((projected_gravity,
                      actions,
-                     #base_lin_vel,
-                     #base_ang_vel,
+                     base_lin_vel,
+                     base_ang_vel,
                      commands_scaled,
                      walking_phase
                      ), dim=-1)
